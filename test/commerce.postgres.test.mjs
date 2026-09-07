@@ -38,8 +38,8 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
           await assert.rejects(query("select public.os_commerce_mark_notification_sent(gen_random_uuid(),'mail_one')"), /permission denied/);
         } finally { await db.exec("reset role"); }
       }
-      const rows = await query("select relname, relrowsecurity from pg_class where relname in ('os_commerce_orders','os_commerce_events')");
-      assert.equal(rows.length, 2); assert.ok(rows.every((row) => row.relrowsecurity));
+      const rows = await query("select relname, relrowsecurity from pg_class where relname in ('os_commerce_orders','os_commerce_events','os_commerce_notifications')");
+      assert.equal(rows.length, 3); assert.ok(rows.every((row) => row.relrowsecurity));
     });
     await t.test("service role atomically fulfills one license and duplicate/reordered events never duplicate it", async () => {
       const snapshot = await insert(); await db.exec("set role service_role");
@@ -103,6 +103,12 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
       assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),0);
       await assert.rejects(settle('evt_mail_rollback',{...snapshot,amount_cents:1}),/snapshot mismatch/);
       assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),0);
+      await db.exec("create function public.test_fail_outbox() returns trigger language plpgsql as $$ begin raise exception 'Test outbox insert failed'; end; $$; create trigger test_outbox_insert before insert on public.os_commerce_notifications for each row execute function public.test_fail_outbox();");
+      try {
+        await assert.rejects(settle('evt_outbox_write_failed',snapshot),/outbox insert failed/);
+        assert.equal(await scalar('select status from public.os_commerce_orders where id=$1',[id]),'pending');
+        assert.equal(await scalar("select count(*)::int from public.os_commerce_events where event_id='evt_outbox_write_failed'"),0);
+      } finally {await db.exec('drop trigger test_outbox_insert on public.os_commerce_notifications; drop function public.test_fail_outbox();');}
       const order=(await settle('reconcile_browser_first',snapshot)).order;
       await settle('evt_mail_duplicate',snapshot);await settle('evt_mail_duplicate',snapshot);
       assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),1);

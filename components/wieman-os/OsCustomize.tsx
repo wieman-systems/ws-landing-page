@@ -20,13 +20,10 @@ const INITIAL: Mod[] = [
   { name: "Overview", desc: "the morning brief", core: true, on: true },
   { name: "Intelligence", desc: "the copilot and its tools", core: true, on: true },
   { name: "Revenue", desc: "Stripe, MRR, receivables", on: true },
-  { name: "Spending", desc: "bank feed and burn", on: true },
   { name: "Todos", desc: "inbox-extracted action items", on: true },
-  { name: "Calendar", desc: "every calendar, merged", on: true },
+  { name: "Calendar", desc: "your connected Google calendar", on: true },
   { name: "Clients", desc: "pipeline and next steps", on: true },
   { name: "Systems", desc: "uptime, headers, deploys", on: true },
-  { name: "Builds", desc: "agent work in progress", on: false },
-  { name: "School", desc: "a custom build of ours — see below", on: false },
 ];
 
 /**
@@ -62,7 +59,7 @@ export default function OsCustomize() {
       >
         <SectionHead
           index="04"
-          label="Customization"
+          label="Your working view"
           title="Only the modules you need."
           maxTitle={760}
         />
@@ -78,10 +75,9 @@ export default function OsCustomize() {
               marginBottom: "clamp(32px, 5vh, 48px)",
             }}
           >
-            Wieman OS is not a template. A landscaping company doesn&apos;t need a
-            client pipeline; a consultancy doesn&apos;t need fleet telemetry. Every
-            module switches off cleanly, so your console shows your business and
-            nothing else. Try it:
+            Start with clients and tasks. Add revenue, your inbox, calendar, and
+            system status as you connect the accounts behind them. Show the modules
+            useful to your business. Try the preview switches below:
           </p>
         </Reveal>
 
@@ -112,7 +108,7 @@ export default function OsCustomize() {
                 color: "var(--fg)",
               }}
             >
-              {String(active).padStart(2, "0")} / {mods.length} MODULES ACTIVE
+              {String(active).padStart(2, "0")} / {mods.length} IN THIS PREVIEW
             </span>
           </div>
 
@@ -170,10 +166,10 @@ export default function OsCustomize() {
               marginTop: "clamp(28px, 4vh, 40px)",
             }}
           >
-            Our own console really does run a School module — Caleb is a college
-            student. That&apos;s the point: the OS is shaped to its owner, not the
-            other way around. Need a module that doesn&apos;t exist yet? That&apos;s a
-            build, and building is what we do.
+            These switches demonstrate the layout; they do not connect accounts.
+            In your installation, modules that need a connection show setup steps.
+            Branding and module choices are configurable. Custom development is
+            outside the Self-serve and Assisted setup offers.
           </p>
         </Reveal>
       </div>

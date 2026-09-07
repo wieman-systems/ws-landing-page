@@ -12,18 +12,18 @@ const SECTION_MASK =
 const STEPS = [
   {
     id: "01",
-    title: "Open the sandbox",
-    body: "try.wiemansystems.com is a full console preloaded with a synthetic business. No card, no call, nothing to install — it opens in the browser you're in now.",
+    title: "Explore the demo",
+    body: "Open a browser preview with example clients, invoices, and tasks. No card or account connection is needed to explore the console.",
   },
   {
     id: "02",
-    title: "Ask it something hard",
-    body: "“Who hasn't paid?” “What should I do today?” Watch the Intelligence reason, call its tools, and come back with the data cards.",
+    title: "Try a daily workflow",
+    body: "Look through open invoices, find a client to follow up with, and organize the next task. Demo conversations use sample responses so you can see how the workflow feels.",
   },
   {
     id: "03",
     title: "Make it yours",
-    body: "When you want it on your real numbers, we connect your systems and hand you the keys. If you walk away, the sandbox just expires — nothing to cancel.",
+    body: "Choose Self-serve or Assisted setup. Install your copy in your own hosting accounts, connect your tools, and begin with your real business data.",
   },
 ];
 
@@ -31,7 +31,7 @@ interface OsTrialProps {
   trialUrl: string;
 }
 
-/** How the trial works: three steps, five minutes, zero commitment. */
+/** A synthetic-data demo followed by a separate customer-owned installation. */
 export default function OsTrial({ trialUrl }: OsTrialProps) {
   return (
     <section
@@ -53,8 +53,8 @@ export default function OsTrial({ trialUrl }: OsTrialProps) {
       >
         <SectionHead
           index="05"
-          label="The free trial"
-          title="Five minutes to the aha."
+          label="Explore before you buy"
+          title="See how your day could fit together."
           maxTitle={760}
         />
 
@@ -104,7 +104,7 @@ export default function OsTrial({ trialUrl }: OsTrialProps) {
             }}
           >
             <MagneticLink variant="solid-dark" href={trialUrl} style={{ letterSpacing: "0.16em" }}>
-              Start the free trial
+              Explore the demo
               <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
             </MagneticLink>
             <span
@@ -115,7 +115,7 @@ export default function OsTrial({ trialUrl }: OsTrialProps) {
                 color: "var(--text-eyebrow)",
               }}
             >
-              <ScrambleText text="NO CARD · SYNTHETIC DATA · EXPIRES ON ITS OWN" />
+              <ScrambleText text="NO CARD · EXAMPLE DATA · SAMPLE RESPONSES" />
             </span>
           </div>
         </Reveal>

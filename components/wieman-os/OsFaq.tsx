@@ -11,28 +11,36 @@ const SECTION_MASK =
 
 const faqs = [
   {
-    q: "Where does my data live, and who can see it?",
-    a: "Your data stays in your own accounts — Stripe, your bank, your inbox. The console connects with the narrowest keys each service allows (Stripe is read-only, for example) and runs as its own locked-down deployment for your business, not a shared pool. We don't resell your data or train models on it.",
+    q: "Who is Wieman OS built for?",
+    a: "A solo founder running a service business: an agency, software studio, or automation practice with clients and work to track. Each business gets its own private console. The current version is for one operator; it does not include individual team logins or team permission roles.",
   },
   {
     q: "What can it connect to?",
-    a: "Out of the box: Stripe, business bank feeds, Gmail or Outlook, Google Calendar, and the hosting behind your sites and apps. Client pipelines, invoicing, and todos live in the console itself. If your business runs on something else, that becomes a module — see customization above.",
+    a: "Start with the built-in client pipeline and todos. Connect Google for Gmail and Calendar, Stripe for revenue information, and Anthropic for the AI copilot. Supported hosting connections can add system status. Each connection needs your own account and permissions; provider availability and any required approvals still apply.",
   },
   {
-    q: "Whose AI keys does the Intelligence use?",
-    a: "Ours, included in the subscription — you never manage a token or an AI bill. If your policies require your own provider agreement, bring your own key and the console uses it instead.",
+    q: "What will it cost after I buy it?",
+    a: "There is no required Wieman subscription. You pay your providers directly. Vercel Pro and Supabase Pro currently start at about $45 per month combined. AI is metered separately; its cost depends on your model and usage. Optional services, taxes, and usage overages are extra. A consumer AI subscription does not include the API usage that powers the console.",
   },
   {
-    q: "Can I self-host it?",
-    a: "The standard model is that we host, monitor, and keep improving it — that's what the monthly covers. If your business requires on-premise or self-hosted deployment, that's a custom build we can scope; ask on a call.",
+    q: "What do I own?",
+    a: "You receive a source package licensed for one business and perpetual use of the delivered version. It runs in your Vercel and Supabase accounts, which you control and pay for. Your purchase includes 12 months of released updates. Continued use of your copy does not require renewing with Wieman, but connected services still depend on their providers. The license does not include reselling or redistributing Wieman OS.",
   },
   {
-    q: "What happens when the trial ends?",
-    a: "Nothing dramatic. The sandbox is synthetic data on a shared preview, so it simply expires — there's no card on file and nothing to cancel. Going live is a deliberate step: we scope your modules, connect your accounts, and hand you your own console.",
+    q: "What does setup involve?",
+    a: "You create your hosting and database accounts, follow the installation guide and checks, and connect the tools you want using their setup guides. Google and Stripe connections require permissions and credentials from your own accounts. Self-serve suits someone comfortable following technical setup steps. Choose Assisted setup if you want help through those steps; either option still needs your participation in account creation and authorization.",
   },
   {
-    q: "Do I need to be technical?",
-    a: "No. If you can read a dashboard and reply to a chat message, you can run Wieman OS. The Intelligence is the interface — ask it in plain language and it does the systems work underneath.",
+    q: "How much help is included?",
+    a: "Self-serve includes 30 days of installation email support. Assisted setup includes the same product plus two 60-minute setup and walkthrough sessions, help with up to three supported integrations, and 14 days of follow-through after your setup sessions. Both include 12 months of released updates. Custom modules, migrations, ongoing account administration, and unlimited consulting are outside these offers.",
+  },
+  {
+    q: "Can I try it before buying?",
+    a: "Yes. The free browser demo uses example business data and sample responses, with no card required. It shows the console and its workflows without connecting your accounts. Your purchased installation starts with your own data and requires setup; the demo is not evidence that your connections are already configured.",
+  },
+  {
+    q: "Where does my data go when I use the copilot?",
+    a: "Your console stores data in your database and reads the services you connect. Using the copilot sends the relevant conversation and retrieved records to your selected AI provider. Keep credentials private and review AI responses before acting: they can be inaccurate or incomplete. The console asks for confirmation on sensitive actions such as creating an invoice.",
   },
 ];
 

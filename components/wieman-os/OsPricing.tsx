@@ -6,63 +6,18 @@ import Reveal from "../Reveal";
 import ScrambleText from "../ScrambleText";
 import BlueprintGrid from "../BlueprintGrid";
 import MagneticLink from "../MagneticLink";
+import { WIEMAN_OS_TIERS, formatUsd } from "@/lib/product";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
 
-// Founding pricing — confirmed 2026-08-13.
-// Install $2,000 + $199/mo · Guided $3,500 + $299/mo · Partner $6,000 + $499/mo,
-// on the studio's build-then-monthly model.
-const TIERS = [
-  {
-    name: "Install",
-    tagline: "Wieman OS on your stack",
-    setup: "$2,000",
-    monthly: "$199",
-    features: [
-      "The full console, installed and configured",
-      "Revenue, spending, inbox, todos, calendar",
-      "The Intelligence with every tool",
-      "Modules picked to fit your business",
-      "Your systems monitored daily",
-    ],
-  },
-  {
-    name: "Guided",
-    tagline: "Installed with you, one on one",
-    setup: "$3,500",
-    monthly: "$299",
-    featured: true,
-    apply: true,
-    features: [
-      "Everything in Install",
-      "One-on-one setup sessions on your data",
-      "A personal walkthrough of every module",
-      "30 days of hands-on tuning",
-      "Same-day support from the builder",
-    ],
-  },
-  {
-    name: "Partner",
-    tagline: "We run the whole install",
-    setup: "$6,000",
-    monthly: "$499",
-    apply: true,
-    features: [
-      "Everything in Guided",
-      "Onboarding run end-to-end for you",
-      "Custom modules built for your workflow",
-      "Agents as they ship — first in line",
-      "A quarterly working session with Caleb",
-    ],
-  },
-];
+const TIERS = WIEMAN_OS_TIERS;
 
 interface OsPricingProps {
   trialUrl: string;
 }
 
-/** Founding pricing: three tiers on the setup + monthly structure. */
+/** One-time licenses with a clearly scoped optional setup service. */
 export default function OsPricing({ trialUrl }: OsPricingProps) {
   return (
     <section
@@ -85,8 +40,8 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
       >
         <SectionHead
           index="06"
-          label="Founding pricing"
-          title="One build, then it just runs."
+          label="Choose your setup"
+          title="Own your console. Start your way."
           maxTitle={760}
         />
 
@@ -105,11 +60,11 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
               color: "var(--fg)",
             }}
           >
-            <ScrambleText text="FOUNDING PRICING — LOCKS FOR THE LIFE OF YOUR SUBSCRIPTION" />
+            <ScrambleText text="ONE-TIME PURCHASE · YOUR HOSTING AND AI BILLED SEPARATELY" />
           </div>
         </Reveal>
 
-        <div className="os-price-grid">
+        <div className="os-price-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
           {TIERS.map((t, i) => (
             <Reveal
               key={t.name}
@@ -131,7 +86,7 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                     padding: "5px 10px",
                   }}
                 >
-                  MOST BUSINESSES
+                  SET UP AT YOUR PACE
                 </span>
               )}
               <h3 className="wd-title" style={{ fontFamily: "var(--font-display), sans-serif" }}>
@@ -164,7 +119,7 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                     letterSpacing: "-0.03em",
                   }}
                 >
-                  {t.setup}
+                  {formatUsd(t.amountCents)}
                 </span>
                 <span
                   style={{
@@ -174,40 +129,20 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                     color: "var(--text-muted)",
                   }}
                 >
-                  SETUP
+                  ONE TIME
                 </span>
               </div>
-              <div
+              <p
                 style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 8,
-                  marginTop: 6,
-                  marginBottom: 26,
-                  fontVariantNumeric: "tabular-nums",
+                  fontFamily: "var(--font-mono), monospace",
+                  fontSize: 12,
+                  lineHeight: 1.6,
+                  color: "var(--text-muted)",
+                  margin: "10px 0 26px",
                 }}
               >
-                <span
-                  style={{
-                    fontFamily: "var(--font-display), sans-serif",
-                    fontWeight: 700,
-                    fontSize: "clamp(20px, 2vw, 24px)",
-                    letterSpacing: "-0.02em",
-                  }}
-                >
-                  {t.monthly}
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-mono), monospace",
-                    fontSize: 12,
-                    letterSpacing: "0.1em",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  / MONTH, RUN FOR YOU
-                </span>
-              </div>
+                No required Wieman subscription. Provider costs are extra.
+              </p>
               <ul style={{ listStyle: "none", margin: "0 0 30px", padding: 0, flex: 1 }}>
                 {t.features.map((f) => (
                   <li
@@ -248,15 +183,13 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
               >
                 <MagneticLink
                   variant={t.featured ? "solid-dark" : "outline-dark"}
-                  href={trialUrl}
+                  href={`/wieman-os/buy?tier=${t.id}`}
                   style={{ padding: "13px 24px", fontSize: 12 }}
                 >
-                  Start the free trial
+                  {t.id === "self-serve" ? "Get Self-serve" : "Get Assisted setup"}
                 </MagneticLink>
-                {/* Guided + Partner are installed with/for you → apply funnel. */}
-                {t.apply && (
                   <Link
-                    href={`/wieman-os/apply?tier=${t.name.toLowerCase()}`}
+                    href={`/wieman-os/apply?tier=${t.id}`}
                     data-cursor
                     style={{
                       fontFamily: "var(--font-mono), monospace",
@@ -267,9 +200,8 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                       textUnderlineOffset: 4,
                     }}
                   >
-                    or apply for this install &rarr;
+                    Ask a setup question &rarr;
                   </Link>
-                )}
               </div>
             </Reveal>
           ))}
@@ -283,12 +215,23 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
               lineHeight: 1.7,
               letterSpacing: "0.02em",
               color: "var(--text-muted)",
-              maxWidth: 640,
+              maxWidth: 820,
               marginTop: "clamp(32px, 5vh, 44px)",
             }}
           >
-            EVERY TIER BEGINS WITH THE SAME FREE TRIAL. PRICES LOCK WHEN YOU
-            SIGN, NOT WHEN WE GROW.
+            Plan for about $45/month for Vercel Pro and Supabase Pro combined,
+            plus metered AI paid directly to your provider. Usage, optional
+            services, and taxes can add to that. Both options cover one private
+            console per business; you manage the accounts it runs in.
+          </p>
+          <p style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, lineHeight: 1.7, marginTop: 14 }}>
+            <a href={trialUrl} style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Explore the demo</a>
+            {" · "}
+            <Link href="/wieman-os/setup" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Read the setup requirements</Link>
+            {" · "}
+            <a href="https://vercel.com/pricing" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Vercel pricing</a>
+            {" · "}
+            <a href="https://supabase.com/pricing" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>Supabase pricing</a>
           </p>
         </Reveal>
       </div>

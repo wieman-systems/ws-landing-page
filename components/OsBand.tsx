@@ -10,7 +10,7 @@ import { TRIAL_URL } from "@/lib/product";
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
 
-const PROOF = ["One console", "The Intelligence", "Your modules only"];
+const PROOF = ["One private console", "Your provider accounts", "One-time purchase"];
 
 /**
  * Compact Wieman OS product band on the homepage — sits between the hero and
@@ -70,7 +70,7 @@ export default function OsBand() {
               maxWidth: 760,
             }}
           >
-            We productized our own operating system.
+            One console for your service business.
           </h2>
           <p
             style={{
@@ -82,8 +82,9 @@ export default function OsBand() {
               marginTop: 18,
             }}
           >
-            The console we run Wieman Systems on — revenue, inbox, todos,
-            calendar, clients — installed on your business.
+            Keep client follow-ups, open invoices, and today&rsquo;s work together.
+            Wieman OS is a private console for solo agency, software, and
+            automation founders, installed in your own hosting accounts.
           </p>
         </Reveal>
 
@@ -145,7 +146,7 @@ export default function OsBand() {
                 padding: 4,
               }}
             >
-              or start the free trial
+              Explore the demo
             </a>
           </div>
         </Reveal>

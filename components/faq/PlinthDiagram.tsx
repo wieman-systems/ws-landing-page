@@ -48,8 +48,14 @@ export default function PlinthDiagram({ activeIndex = null, labels = PLATES }: P
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef<number | null>(activeIndex);
-  activeRef.current = activeIndex;
+  const redrawRef = useRef<(() => void) | null>(null);
   const ink = useThemeInk("primary");
+
+  useEffect(() => {
+    activeRef.current = activeIndex;
+    // A focused FAQ still updates its static plate with reduced motion enabled.
+    redrawRef.current?.();
+  }, [activeIndex]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -152,7 +158,7 @@ export default function PlinthDiagram({ activeIndex = null, labels = PLATES }: P
       const t = now * 0.001;
 
       for (let i = 0; i < N; i++) {
-        const bob = drafting ? 0 : (1 - seat) * 5 * Math.sin(t * 0.7 + seeded(i + 1) * 6.28);
+        const bob = reduce || drafting ? 0 : (1 - seat) * 5 * Math.sin(t * 0.7 + seeded(i + 1) * 6.28);
         const bottomZ = i * (T + g) + bob / H;
         const topZ = bottomZ + T;
         const corners = cornersOf(bottomZ, topZ);
@@ -234,6 +240,7 @@ export default function PlinthDiagram({ activeIndex = null, labels = PLATES }: P
     };
 
     const ensure = () => { if (!raf) raf = requestAnimationFrame(render); };
+    redrawRef.current = ensure;
 
     // ── boot ───────────────────────────────────────────────────────────────
     let booted = false;
@@ -268,6 +275,7 @@ export default function PlinthDiagram({ activeIndex = null, labels = PLATES }: P
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
+      redrawRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
       ioRef?.disconnect();

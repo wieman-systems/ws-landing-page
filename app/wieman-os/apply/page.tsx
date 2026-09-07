@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import Header from "@/components/Header";
 import ClosingBlock from "@/components/ClosingBlock";
 import BookModal from "@/components/BookModal";
@@ -8,21 +9,30 @@ import CustomCursor from "@/components/CustomCursor";
 import BlueprintGrid from "@/components/BlueprintGrid";
 import ScrambleText from "@/components/ScrambleText";
 import Plus from "@/components/Plus";
-import { TRIAL_URL } from "@/lib/product";
+import { TRIAL_URL, WIEMAN_OS_TIERS, formatUsd, normalizeWiemanOsTierId, type WiemanOsTier } from "@/lib/product";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
 
-const TIERS = ["Install", "Guided", "Partner"] as const;
-type Tier = (typeof TIERS)[number];
+type Tier = WiemanOsTier;
 
 interface FormState {
   name: string;
   email: string;
   company: string;
   runs: string;
-  tier: Tier;
+  tier: Tier | "";
   notes: string;
+}
+
+const subscribeToLocation = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+};
+
+function tierFromLocation(): Tier {
+  const id = normalizeWiemanOsTierId(new URLSearchParams(window.location.search).get("tier"));
+  return WIEMAN_OS_TIERS.find((tier) => tier.id === id)?.name || "Assisted setup";
 }
 
 function Field({
@@ -42,11 +52,13 @@ function Field({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
+  const id = useId();
   return (
     <div className="field" style={{ marginBottom: 24 }}>
-      <label style={{ fontFamily: "var(--font-mono), monospace" }}>{label}</label>
+      <label htmlFor={id} style={{ fontFamily: "var(--font-mono), monospace" }}>{label}</label>
       {textarea ? (
         <textarea
+          id={id}
           rows={rows}
           value={value}
           placeholder={placeholder}
@@ -55,6 +67,7 @@ function Field({
         />
       ) : (
         <input
+          id={id}
           type={type}
           value={value}
           placeholder={placeholder}
@@ -75,7 +88,7 @@ export default function Apply() {
     email: "",
     company: "",
     runs: "",
-    tier: "Guided",
+    tier: "",
     notes: "",
   });
   const [sent, setSent] = useState(false);
@@ -83,14 +96,10 @@ export default function Apply() {
   const [error, setError] = useState<string | null>(null);
   const [hp, setHp] = useState(""); // honeypot
 
-  // Preselect the tier when arriving from a pricing card
-  // (/wieman-os/apply?tier=partner). Read once on mount; plain
-  // window.location keeps this out of any Suspense contract.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("tier");
-    const match = TIERS.find((t) => t.toLowerCase() === q?.toLowerCase());
-    if (match) setForm((f) => ({ ...f, tier: match }));
-  }, []);
+  // URL changes are external state. Keep the server snapshot stable while
+  // retaining old Install/Guided/Partner links as current setup intents.
+  const suggestedTier = useSyncExternalStore(subscribeToLocation, tierFromLocation, () => "Assisted setup" as Tier);
+  const selectedTier = form.tier || suggestedTier;
 
   const upd = (k: keyof FormState) => (v: string) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -105,7 +114,7 @@ export default function Apply() {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, company_website: hp }),
+        body: JSON.stringify({ ...form, tier: selectedTier, company_website: hp }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -149,7 +158,7 @@ export default function Apply() {
                   className="eyebrow"
                   style={{ fontFamily: "var(--font-mono), monospace", marginBottom: 18 }}
                 >
-                  <ScrambleText text="Application received" trigger="load" />
+                  <ScrambleText text="Question received" trigger="load" />
                 </div>
                 <h1
                   style={{
@@ -172,8 +181,8 @@ export default function Apply() {
                     marginBottom: 36,
                   }}
                 >
-                  Your application is in. We reply within 24 hours — usually
-                  the same day. In the meantime, the sandbox is open.
+                  Your question has been sent. We&rsquo;ll reply by email.
+                  In the meantime, you can explore the demo.
                 </p>
                 <a
                   href={TRIAL_URL}
@@ -187,7 +196,7 @@ export default function Apply() {
                     textUnderlineOffset: 4,
                   }}
                 >
-                  Open the free trial &rarr;
+                  Explore the demo &rarr;
                 </a>
               </div>
             ) : (
@@ -213,7 +222,7 @@ export default function Apply() {
                       display: "inline-block",
                     }}
                   />
-                  <ScrambleText text="Guided installs" />
+                  <ScrambleText text="Setup questions" />
                 </div>
                 <h1
                   style={{
@@ -226,7 +235,7 @@ export default function Apply() {
                     textWrap: "balance" as never,
                   }}
                 >
-                  Apply for a guided install.
+                  Find the setup that fits.
                 </h1>
                 <p
                   style={{
@@ -238,10 +247,16 @@ export default function Apply() {
                     margin: "20px 0 0",
                   }}
                 >
-                  Guided and Partner tiers are installed with you, one on one —
-                  or run entirely for you. We take a limited number of founding
-                  installs at a time so every one gets the builder. Tell us
-                  what you run; we reply within 24 hours.
+                  Tell us which tools you use and where you want help.
+                  Self-serve is for following the setup guide at your own pace;
+                  Assisted setup adds two 60-minute sessions and help with up to
+                  three supported connections. This form is optional and does
+                  not place an order or reserve a session.
+                </p>
+                <p style={{ marginTop: 18, fontFamily: "var(--font-mono), monospace", fontSize: 13 }}>
+                  <Link href="/wieman-os#pricing" style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>
+                    Compare the two purchase options &rarr;
+                  </Link>
                 </p>
 
                 <div style={{ maxWidth: 560, marginTop: "clamp(40px, 6vh, 56px)" }}>
@@ -273,17 +288,20 @@ export default function Apply() {
                     placeholder="Tools, spreadsheets, inboxes — how the business actually runs…"
                   />
                   <div className="field field--select" style={{ marginBottom: 24 }}>
-                    <label style={{ fontFamily: "var(--font-mono), monospace" }}>
-                      Which tier?
+                    <label htmlFor="setup-tier" style={{ fontFamily: "var(--font-mono), monospace" }}>
+                      Which setup option?
                     </label>
                     <select
-                      value={form.tier}
+                      id="setup-tier"
+                      value={selectedTier}
                       onChange={(e) => upd("tier")(e.target.value)}
                       style={{ fontFamily: "var(--font-display), sans-serif" }}
                     >
-                      <option value="Install">Install — Wieman OS on your stack</option>
-                      <option value="Guided">Guided — installed with you, one on one</option>
-                      <option value="Partner">Partner — we run the whole install</option>
+                      {WIEMAN_OS_TIERS.map((tier) => (
+                        <option key={tier.name} value={tier.name}>
+                          {tier.name} — {formatUsd(tier.amountCents)} one time
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <Field
@@ -333,7 +351,7 @@ export default function Apply() {
                         transition: "background 80ms linear, color 80ms linear",
                       }}
                     >
-                      {submitting ? "Sending…" : "Submit application"}
+                      {submitting ? "Sending…" : "Send setup question"}
                     </button>
                     {error && (
                       <p
@@ -358,7 +376,7 @@ export default function Apply() {
                         color: "var(--text-eyebrow)",
                       }}
                     >
-                      Limited founding slots &middot; Reply within 24 hours
+                      A question, not a purchase &middot; No credentials needed
                     </p>
                   </div>
                 </div>
@@ -370,8 +388,8 @@ export default function Apply() {
         <ClosingBlock
           onBook={onBook}
           eyebrow="Wieman OS"
-          title="Run your whole business from one screen."
-          cta={{ label: "Start the free trial", href: TRIAL_URL }}
+          title="Bring your business into view."
+          cta={{ label: "Explore the demo", href: TRIAL_URL }}
         />
       </main>
       <BookModal open={modalOpen} onClose={() => setModalOpen(false)} />

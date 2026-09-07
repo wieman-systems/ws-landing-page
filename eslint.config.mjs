@@ -7,6 +7,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Separate historical checkouts are not this application's source tree.
+    ".claude/**",
+    ".worktrees/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

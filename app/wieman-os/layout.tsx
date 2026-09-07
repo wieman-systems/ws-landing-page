@@ -1,32 +1,31 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Wieman OS — The Operating System for Your Business",
+  title: "Wieman OS — Your Private Business Console",
   description:
-    "One console for your whole business: revenue, spending, inbox-extracted todos, calendar, clients, and every system you run — plus an AI copilot with 40 live tools that answers with real data. Free trial, no card.",
+    "Client follow-ups, open invoices, and daily work in one private console for solo service founders. A one-time purchase, installed in your own hosting accounts. Explore the demo.",
   // The root layout canonicalizes to the homepage; this page must claim its
   // own URL (on the www host, matching metadataBase) or search engines fold
   // it into "/".
   alternates: { canonical: "https://www.wiemansystems.com/wieman-os" },
   openGraph: {
-    title: "Wieman OS — The Operating System for Your Business",
+    title: "Wieman OS — Your Private Business Console",
     description:
-      "Every live number in one console, with an intelligence that works it for you. Built by Wieman Systems — we run our business on it every day.",
+      "Keep clients, revenue, and daily work in view. One private console per business, with Self-serve or Assisted setup. Hosting and AI are billed separately.",
     url: "https://www.wiemansystems.com/wieman-os",
     siteName: "Wieman Systems",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wieman OS — The Operating System for Your Business",
+    title: "Wieman OS — Your Private Business Console",
     description:
-      "Every live number in one console, with an intelligence that works it for you. Free trial, no card.",
+      "A console you own for client follow-ups, open invoices, and daily work. One-time purchase; your hosting and AI accounts. Explore the browser demo.",
   },
 };
 
-// Product structured data. Founding pricing — confirmed 2026-08-13. Still
-// deliberately no `offers`: asserting prices in structured data is a separate
-// commitment (search engines surface and cache them) Caleb hasn't made.
+// Describe the product without asserting live purchasing availability.
+// The purchase route enforces payment and delivery readiness separately.
 const PRODUCT_JSONLD = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -35,7 +34,7 @@ const PRODUCT_JSONLD = {
   operatingSystem: "Web",
   url: "https://www.wiemansystems.com/wieman-os",
   description:
-    "A single operating console for a small business: revenue, spending, inbox-extracted action items, todos, calendar, client pipeline, and live system monitoring, with an AI copilot grounded in the business's real data.",
+    "A private console for a solo service founder: client pipeline, todos, and supported revenue, email, calendar, and hosting connections. Installed in customer-owned accounts, with optional metered AI.",
   publisher: {
     "@type": "Organization",
     name: "Wieman Systems",

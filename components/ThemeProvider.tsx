@@ -6,7 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 
 export type Theme = "light" | "dark";
@@ -31,6 +31,18 @@ function currentTheme(): Theme {
     : "light";
 }
 
+// The inline no-flash script owns this browser state before React hydrates.
+// A stable server snapshot keeps the first hydrated markup identical to SSR.
+function serverTheme(): null { return null; }
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.setAttribute("data-theme", theme);
@@ -40,16 +52,14 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
-  const [ready, setReady] = useState(false);
+  const snapshot = useSyncExternalStore<Theme | null>(subscribeTheme, currentTheme, serverTheme);
+  const theme = snapshot ?? "light";
+  const ready = snapshot !== null;
 
-  // Sync React state to whatever the inline script set before paint (defaults to
-  // light), then arm CSS transitions (theme-ready) on the next frame so the
+  // Arm CSS transitions (theme-ready) on the next frame so the
   // initial set is silent. The OS preference is intentionally not followed —
   // light is the default until the visitor explicitly toggles to dark.
   useEffect(() => {
-    setThemeState(currentTheme());
-    setReady(true);
     const root = document.documentElement;
     const raf = requestAnimationFrame(() => root.classList.add("theme-ready"));
     return () => cancelAnimationFrame(raf);
@@ -62,7 +72,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* private mode / storage disabled — runtime theme still works */
     }
-    setThemeState(next);
   }, []);
 
   const toggle = useCallback(() => {

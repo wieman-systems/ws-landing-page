@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "@/lib/motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isFinePointer, prefersReducedMotion } from "@/lib/motion";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&/<>*+=";
 
@@ -29,18 +29,25 @@ export default function ScrambleText({
 }: ScrambleTextProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const raf = useRef<number | null>(null);
-  const started = useRef(false);
-  const [display, setDisplay] = useState(text);
+  const [frame, setFrame] = useState<{ source: string; duration: number; trigger: string; display: string } | null>(null);
+  const display = frame?.source === text && frame.duration === duration && frame.trigger === trigger
+    ? frame.display : text;
 
-  const run = () => {
-    if (prefersReducedMotion()) {
-      setDisplay(text);
+  const run = useCallback(() => {
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+    if (prefersReducedMotion() || duration <= 0) {
+      setFrame(null);
       return;
     }
-    if (raf.current) cancelAnimationFrame(raf.current);
     const start = performance.now();
     const len = text.length;
     const tick = (now: number) => {
+      if (prefersReducedMotion()) {
+        setFrame(null);
+        raf.current = null;
+        return;
+      }
       const p = Math.min(1, (now - start) / duration);
       const revealed = Math.floor(p * len);
       let out = "";
@@ -50,52 +57,56 @@ export default function ScrambleText({
         else if (i < revealed) out += ch;
         else out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
       }
-      setDisplay(out);
-      if (p < 1) raf.current = requestAnimationFrame(tick);
-      else setDisplay(text);
+      if (p < 1) {
+        setFrame({ source: text, duration, trigger, display: out });
+        raf.current = requestAnimationFrame(tick);
+      } else {
+        setFrame(null);
+        raf.current = null;
+      }
     };
     raf.current = requestAnimationFrame(tick);
-  };
+  }, [text, duration, trigger]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (prefersReducedMotion() || duration <= 0) return;
+    let observer: IntersectionObserver | undefined;
 
     if (trigger === "load") {
-      run();
-      return;
+      // Begin in an animation callback, never synchronously update React state
+      // from effect setup. Until that frame the server-rendered text stays put.
+      raf.current = requestAnimationFrame(run);
     }
     if (trigger === "view") {
-      const io = new IntersectionObserver(
+      let started = false;
+      observer = new IntersectionObserver(
         (entries) => {
           for (const e of entries) {
-            if (e.isIntersecting && !started.current) {
-              started.current = true;
+            if (e.isIntersecting && !started) {
+              started = true;
               run();
             }
           }
         },
         { threshold: 0.6 }
       );
-      io.observe(el);
-      return () => io.disconnect();
+      observer.observe(el);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, trigger]);
-
-  useEffect(
-    () => () => {
-      if (raf.current) cancelAnimationFrame(raf.current);
-    },
-    []
-  );
+    return () => {
+      observer?.disconnect();
+      if (raf.current !== null) cancelAnimationFrame(raf.current);
+      raf.current = null;
+    };
+  }, [run, trigger, duration]);
 
   return (
     <span
       ref={ref}
       className={`ws-scramble${className ? ` ${className}` : ""}`}
       style={style}
-      onMouseEnter={trigger !== "load" ? run : undefined}
+      onMouseEnter={trigger !== "load" ? () => { if (isFinePointer()) run(); } : undefined}
     >
       <span aria-hidden="true">{display}</span>
       <span className="ws-visually-hidden">{text}</span>

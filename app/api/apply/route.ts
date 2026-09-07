@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { WIEMAN_OS_TIERS, normalizeWiemanOsTierId } from "@/lib/product";
 
-// Where guided-install applications are delivered. Overridable via env
+// Where optional setup inquiries are delivered. Overridable via env
 // without a code change — same recipient as the contact form.
 const TO = process.env.CONTACT_TO || "caleb@wiemansystems.com";
 // Until wiemansystems.com is verified in Resend, the shared sender works.
@@ -54,9 +55,6 @@ function rateLimited(ip: string): boolean {
   return arr.length > 5;
 }
 
-// The only tiers the apply form offers. Anything else is a hand-rolled POST.
-const TIERS = ["Install", "Guided", "Partner"];
-
 export async function POST(req: NextRequest) {
   // CSRF/origin guard — reject genuine cross-site POSTs.
   if (!originAllowed(req.headers.get("origin"))) {
@@ -72,7 +70,11 @@ export async function POST(req: NextRequest) {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
@@ -81,7 +83,8 @@ export async function POST(req: NextRequest) {
   const email = String(body.email ?? "").trim();
   const company = String(body.company ?? "").trim();
   const runs = String(body.runs ?? "").trim();
-  const tier = String(body.tier ?? "").trim();
+  const tierId = normalizeWiemanOsTierId(body.tier);
+  const tier = WIEMAN_OS_TIERS.find((candidate) => candidate.id === tierId)?.name;
   const notes = String(body.notes ?? "").trim();
   const honeypot = String(body.company_website ?? "").trim();
 
@@ -94,9 +97,9 @@ export async function POST(req: NextRequest) {
       { status: 422 }
     );
   }
-  if (!TIERS.includes(tier)) {
+  if (!tier) {
     return NextResponse.json(
-      { error: "Please choose a tier." },
+      { error: "Please choose a setup option." },
       { status: 422 }
     );
   }
@@ -117,17 +120,17 @@ export async function POST(req: NextRequest) {
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.error("RESEND_API_KEY is not set — cannot send application email.");
+    console.error("RESEND_API_KEY is not set — cannot send setup inquiry.");
     return NextResponse.json(
       { error: "Email isn't configured yet. Please email us directly." },
       { status: 503 }
     );
   }
 
-  const subject = `Wieman OS application — ${name}${company ? ` (${company})` : ""} — ${tier}`;
+  const subject = `Wieman OS setup question — ${name}${company ? ` (${company})` : ""} — ${tier}`;
   const html = `
     <div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6;color:#111">
-      <h2 style="margin:0 0 18px;font-size:18px;font-weight:700">New guided-install application</h2>
+      <h2 style="margin:0 0 18px;font-size:18px;font-weight:700">New Wieman OS setup inquiry</h2>
       <p style="margin:0 0 8px"><strong>Name:</strong> ${escapeHtml(name)}</p>
       <p style="margin:0 0 8px"><strong>Email:</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
       ${company ? `<p style="margin:0 0 8px"><strong>Company:</strong> ${escapeHtml(company)}</p>` : ""}
@@ -137,7 +140,7 @@ export async function POST(req: NextRequest) {
       <hr style="border:none;border-top:1px solid #eee;margin:22px 0" />
       <p style="color:#888;font-size:13px;margin:0">Sent from the wiemansystems.com/wieman-os/apply form.</p>
     </div>`;
-  const text = `New guided-install application
+  const text = `New Wieman OS setup inquiry
 
 Name: ${name}
 Email: ${email}${company ? `\nCompany: ${company}` : ""}
@@ -163,19 +166,19 @@ Tier: ${tier}${runs ? `\n\nWhat they run today:\n${runs}` : ""}${notes ? `\n\nAn
     });
 
     if (!res.ok) {
-      const detail = await res.text();
-      console.error("Resend API error", res.status, detail);
+      await res.body?.cancel();
+      console.error("Resend API error", res.status);
       return NextResponse.json(
-        { error: "Could not send your application. Please email us directly." },
+        { error: "Could not send your question. Please email us directly." },
         { status: 502 }
       );
     }
 
     return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Application send failed", err);
+  } catch {
+    console.error("Setup inquiry send failed");
     return NextResponse.json(
-      { error: "Could not send your application. Please email us directly." },
+      { error: "Could not send your question. Please email us directly." },
       { status: 502 }
     );
   }

@@ -8,7 +8,6 @@ import Plus from "../Plus";
 
 interface OsHeroProps {
   trialUrl: string;
-  onBook: () => void;
 }
 
 /**
@@ -16,7 +15,7 @@ interface OsHeroProps {
  * effect the OS itself uses — instead of the homepage's line-mask reveal,
  * so the page opens the way the product feels.
  */
-export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
+export default function OsHero({ trialUrl }: OsHeroProps) {
   const heroRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const leadRef = useRef<HTMLParagraphElement>(null);
@@ -93,7 +92,7 @@ export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
             <span
               style={{ width: 22, height: 1, background: "var(--fg)", opacity: 0.35, display: "inline-block" }}
             />
-            <ScrambleText text="One console. Every number." />
+            <ScrambleText text="For the solo service founder" />
           </div>
 
           <h1
@@ -102,15 +101,15 @@ export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
             style={{ maxWidth: 1080, margin: 0, fontFamily: "var(--font-display), sans-serif" }}
           >
             <span className="hl">
-              <ScrambleText text="The operating " trigger="load" duration={820} />
+              <ScrambleText text="Your business. " trigger="load" duration={820} />
               <strong>
-                <ScrambleText text="system" trigger="load" duration={820} />
+                <ScrambleText text="Together." trigger="load" duration={820} />
               </strong>
             </span>
             <span className="hl">
-              <ScrambleText text="for your " trigger="load" duration={1100} />
+              <ScrambleText text="In a console " trigger="load" duration={1100} />
               <strong>
-                <ScrambleText text="business." trigger="load" duration={1100} />
+                <ScrambleText text="you own." trigger="load" duration={1100} />
               </strong>
             </span>
           </h1>
@@ -135,20 +134,21 @@ export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
               marginBottom: "clamp(32px,4.5vh,44px)",
             }}
           >
-            Revenue, spending, inbox, todos, calendar, clients, and every system
-            you run — one live console, with an intelligence that works it for you.
+            Keep client follow-ups, open invoices, and today&rsquo;s work in view.
+            Wieman OS brings your agency, software, or automation business into
+            one private console, connected to the tools you choose.
           </p>
 
           <div
             ref={ctaRef}
             style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" }}
           >
-            <MagneticLink variant="outline-dark" href={trialUrl} style={{ letterSpacing: "0.16em" }}>
-              Start the free trial
+            <MagneticLink variant="outline-dark" href="/wieman-os/buy?tier=self-serve" style={{ letterSpacing: "0.16em" }}>
+              Get Wieman OS
               <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
             </MagneticLink>
-            <button
-              onClick={onBook}
+            <a
+              href={trialUrl}
               data-cursor
               style={{
                 background: "none",
@@ -162,8 +162,8 @@ export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
                 padding: 4,
               }}
             >
-              or book a call
-            </button>
+              Explore the demo
+            </a>
           </div>
         </div>
       </div>
@@ -197,12 +197,12 @@ export default function OsHero({ trialUrl, onBook }: OsHeroProps) {
         >
           <ScrambleText text="Built by Wieman Systems" style={{ color: "var(--fg)" }} />
           <Plus size={10} color="var(--fg)" opacity={0.4} />
-          <ScrambleText text="We run our business on it every day" />
+          <ScrambleText text="One private console per business" />
           <span className="hide-mobile" style={{ display: "inline-flex" }}>
             <Plus size={10} color="var(--fg)" opacity={0.4} />
           </span>
           <ScrambleText
-            text="Every capture on this page is our own console"
+            text="Your hosting · Your data · Your provider accounts"
             className="hide-mobile"
           />
         </div>

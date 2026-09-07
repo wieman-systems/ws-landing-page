@@ -24,10 +24,10 @@ export default function WiemanOs() {
       <CustomCursor hidden={modalOpen} />
       <Header
         onBook={onBook}
-        cta={{ label: "Start free trial", shortLabel: "Trial", href: TRIAL_URL }}
+        cta={{ label: "Get Wieman OS", shortLabel: "Get OS", href: "/wieman-os/buy?tier=self-serve" }}
       />
       <main>
-        <OsHero trialUrl={TRIAL_URL} onBook={onBook} />
+        <OsHero trialUrl={TRIAL_URL} />
         <OsShift />
         <OsTour />
         <OsIntelligence />
@@ -38,8 +38,8 @@ export default function WiemanOs() {
         <ClosingBlock
           onBook={onBook}
           eyebrow="Wieman OS"
-          title="Run your whole business from one screen."
-          cta={{ label: "Start the free trial", href: TRIAL_URL }}
+          title="Bring your business into view."
+          cta={{ label: "Choose your setup", href: "/wieman-os#pricing" }}
         />
       </main>
       <BookModal open={modalOpen} onClose={() => setModalOpen(false)} />

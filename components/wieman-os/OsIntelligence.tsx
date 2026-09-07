@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import SectionHead from "../SectionHead";
 import Reveal from "../Reveal";
 import ScrambleText from "../ScrambleText";
 import BlueprintGrid from "../BlueprintGrid";
+import OsProductPreview from "./OsProductPreview";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
@@ -12,42 +12,37 @@ const SECTION_MASK =
 const BEATS = [
   {
     id: "01",
-    title: "Answers are data cards, not vibes",
-    body: "Ask how revenue looks and it calls GET_REVENUE and GET_RECEIVABLES against your live Stripe before a word renders. The answer arrives pinned to a card of the real numbers — you watch it check.",
+    title: "Bring the records into the conversation",
+    body: "Ask about unpaid invoices or today's commitments. The copilot can look up your connected accounts and show relevant records alongside its answer, so you can check the details.",
   },
   {
     id: "02",
-    title: "It has hands",
-    body: "Forty live tools across every module. It drafts the client email, files the todo, raises the invoice, probes the estate. You approve; it executes.",
+    title: "Review the next step",
+    body: "Use the conversation to prepare a draft or organize a task. Sensitive actions, such as creating an invoice, ask for your confirmation. Available tools depend on the accounts and permissions you connect.",
   },
   {
     id: "03",
-    title: "Next: it runs its own agents",
-    body: "Shipping next: the Intelligence spawns its own agents to work while you're away — chase the late deposit, patch the failing header, report back when it's done.",
-    soon: true,
+    title: "Choose your model and budget",
+    body: "Connect your own Anthropic API account for the copilot. AI usage is metered by your provider; you choose the model and manage its budget. Review the answer before you act on it.",
   },
 ];
 
-// A representative sample of the 40 live tools, verbatim style from the console.
+// User-facing workflows; these are not provider API names or guaranteed actions.
 const TOOLS = [
-  "GET_REVENUE",
-  "GET_RECEIVABLES",
-  "GET_SPENDING",
-  "PROBE_SYSTEMS",
-  "CHECK_HEADERS",
-  "SEARCH_INBOX",
-  "DRAFT_EMAIL",
-  "CREATE_TODO",
-  "CREATE_INVOICE",
-  "GET_CALENDAR",
-  "GET_PIPELINE",
-  "RUN_BRIEF",
+  "REVENUE SNAPSHOT",
+  "OPEN INVOICES",
+  "CLIENT PIPELINE",
+  "TODAY'S CALENDAR",
+  "INBOX LOOKUP",
+  "EMAIL DRAFT",
+  "TODO QUEUE",
+  "SYSTEM STATUS",
 ];
 
 /**
  * The Intelligence — the page's centerpiece, on the inverted surface. Copy
- * beats + a wall of tool chips that decode into view, beside the real chat
- * capture: reasoning, two tool calls, a live revenue card, the answer.
+ * beats + a wall of tool chips that decode into view, beside a clearly
+ * labeled fictional conversation and example invoice records.
  */
 export default function OsIntelligence() {
   return (
@@ -78,7 +73,7 @@ export default function OsIntelligence() {
         <SectionHead
           index="03"
           label="The Intelligence"
-          title="A copilot that checks the live numbers before it speaks."
+          title="Ask about the work. See the context."
           maxTitle={900}
           dark
         />
@@ -122,21 +117,6 @@ export default function OsIntelligence() {
                     >
                       {b.title}
                     </h3>
-                    {b.soon && (
-                      <span
-                        style={{
-                          fontFamily: "var(--font-mono), monospace",
-                          fontSize: 10,
-                          letterSpacing: "0.18em",
-                          padding: "4px 8px",
-                          border: "1px solid rgba(var(--ink-inverse-rgb), 0.5)",
-                          color: "rgba(var(--ink-inverse-rgb), 0.8)",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        SOON
-                      </span>
-                    )}
                   </div>
                   <p
                     style={{
@@ -169,7 +149,7 @@ export default function OsIntelligence() {
                     marginBottom: 18,
                   }}
                 >
-                  <ScrambleText text="40 LIVE TOOLS" />
+                  <ScrambleText text="WORK WITH YOUR CONNECTED TOOLS" />
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   {TOOLS.map((t) => (
@@ -177,25 +157,15 @@ export default function OsIntelligence() {
                       <ScrambleText text={t} />
                     </span>
                   ))}
-                  <span className="os-chip" style={{ borderStyle: "solid" }}>
-                    <ScrambleText text="+ 28 MORE" />
-                  </span>
                 </div>
               </div>
             </Reveal>
           </div>
 
-          {/* The real exchange */}
+          {/* Authored illustration; no real conversation or account data. */}
           <Reveal delay={0.09}>
             <div className="os-frame" style={{ aspectRatio: "9 / 16", borderColor: "var(--fg-inverse)", boxShadow: "8px 8px 0 rgba(var(--ink-inverse-rgb), 0.35)" }}>
-              <Image
-                src="/wieman-os/intelligence-chat.png"
-                alt="An Intelligence conversation: asked 'how is my revenue looking', it shows its reasoning, calls GET_REVENUE and GET_RECEIVABLES, renders a live revenue card, then answers with the two invoices worth chasing."
-                width={1080}
-                height={1920}
-                sizes="(max-width: 880px) 92vw, 460px"
-                style={{ objectFit: "cover", objectPosition: "center top", height: "100%" }}
-              />
+              <OsProductPreview variant="intelligence" />
             </div>
             <p
               style={{
@@ -208,8 +178,8 @@ export default function OsIntelligence() {
                 marginTop: 18,
               }}
             >
-              A REAL EXCHANGE: REASONING, TWO TOOL CALLS, A LIVE REVENUE CARD,
-              THEN THE ANSWER — WITH THE TWO INVOICES WORTH CHASING.
+              ILLUSTRATIVE CONVERSATION WITH SYNTHETIC DATA AND A SAMPLE
+              REPLY. NO CUSTOMER RECORDS OR LIVE AI REQUESTS ARE USED HERE.
             </p>
           </Reveal>
         </div>

@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import SectionHead from "../SectionHead";
 import Reveal from "../Reveal";
 import ScrambleText from "../ScrambleText";
 import BlueprintGrid from "../BlueprintGrid";
-import OsClip from "./OsClip";
+import OsProductPreview, { type OsPreviewVariant } from "./OsProductPreview";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
@@ -14,53 +13,39 @@ interface Tile {
   id: string;
   name: string;
   desc: string;
-  img?: { src: string; alt: string };
-  clip?: { src: string; poster: string; alt: string };
+  preview: OsPreviewVariant;
 }
 
 const TILES: Tile[] = [
   {
     id: "01",
     name: "Overview",
-    desc: "Writes you a brief every morning: what's up, what's owed, what to answer first.",
-    img: {
-      src: "/wieman-os/module-brief.png",
-      alt: "The Overview module: a written morning brief above an all-systems-operational bar and two flagged items.",
-    },
+    desc: "Review a daily brief and the items needing your attention, using the accounts you connect.",
+    preview: "brief",
   },
   {
     id: "02",
     name: "Todos",
-    desc: "Action items lift themselves out of your inbox — prioritized, dated, and tracked to done.",
-    clip: {
-      src: "/wieman-os/module-todos.mp4",
-      poster: "/wieman-os/module-todos-poster.png",
-      alt: "The Todos module extracting action items from email: a prioritized task queue tagged 'from email' with due dates.",
-    },
+    desc: "Keep a task queue with priorities and dates. Connected email triage can suggest actions for you to review.",
+    preview: "todos",
   },
   {
     id: "03",
     name: "Revenue",
-    desc: "Stripe, live and read-only: MRR, balances, and exactly who hasn't paid yet.",
-    img: {
-      src: "/wieman-os/module-revenue.png",
-      alt: "The Revenue module: Stripe balance, business checking, pending payout, and two overdue invoices flagged 'needs a nudge'.",
-    },
+    desc: "Connect Stripe with a restricted key to review balances, recurring revenue, and open invoices.",
+    preview: "revenue",
   },
   {
     id: "04",
     name: "Systems",
-    desc: "Every property you run, probed daily: uptime, latency, security headers, email posture.",
-    img: {
-      src: "/wieman-os/module-systems.png",
-      alt: "The Systems module: live status cards for each property with response codes, header scores, and DMARC state.",
-    },
+    desc: "Add your supported sites and hosting accounts to inspect uptime, deployments, and configuration checks.",
+    preview: "systems",
   },
 ];
 
-const MORE = "ALSO IN THE CONSOLE — SPENDING · CALENDAR · CLIENTS · BUILDS · COMMAND PALETTE";
+const MORE = "ALSO IN THE CONSOLE — CLIENT PIPELINE · CONNECTED CALENDAR · COMMAND PALETTE";
 
-/** Module tour: four real captures of the console, framed as portrait crops. */
+/** Module previews, framed as portrait crops in the existing visual style. */
 export default function OsTour() {
   return (
     <section
@@ -83,7 +68,7 @@ export default function OsTour() {
         <SectionHead
           index="02"
           label="The console"
-          title="Every number in your business, live on one screen."
+          title="Follow-ups, money, and work in view."
           maxTitle={820}
         />
 
@@ -91,25 +76,7 @@ export default function OsTour() {
           {TILES.map((t, i) => (
             <Reveal key={t.id} delay={i * 0.09}>
               <div className="os-frame os-frame--chip" style={{ aspectRatio: "9 / 13.2" }}>
-                {t.clip ? (
-                  <OsClip
-                    src={t.clip.src}
-                    poster={t.clip.poster}
-                    alt={t.clip.alt}
-                    width={1080}
-                    height={1920}
-                    sizes="(max-width: 560px) 92vw, (max-width: 1080px) 44vw, 270px"
-                  />
-                ) : t.img ? (
-                  <Image
-                    src={t.img.src}
-                    alt={t.img.alt}
-                    width={1080}
-                    height={1920}
-                    sizes="(max-width: 560px) 92vw, (max-width: 1080px) 44vw, 270px"
-                    style={{ objectFit: "cover", objectPosition: "center top", height: "100%" }}
-                  />
-                ) : null}
+                <OsProductPreview variant={t.preview} />
               </div>
               <div
                 style={{

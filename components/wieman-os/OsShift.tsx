@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import { gsap, prefersReducedMotion } from "@/lib/motion";
 import SectionHead from "../SectionHead";
 import ScrambleText from "../ScrambleText";
 import BlueprintGrid from "../BlueprintGrid";
 import Reveal from "../Reveal";
+import OsProductPreview from "./OsProductPreview";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
@@ -15,7 +15,7 @@ const SECTION_MASK =
 // The five tabs and a spreadsheet a small business already runs itself on.
 const TABS = [
   { name: "Stripe", holds: "what came in" },
-  { name: "The bank app", holds: "what went out" },
+  { name: "The client list", holds: "who needs a follow-up" },
   { name: "The inbox", holds: "what needs you" },
   { name: "A spreadsheet", holds: "what you owe people" },
   { name: "Status pages", holds: "whether anything is down" },
@@ -24,8 +24,7 @@ const TABS = [
 
 /**
  * Problem → shift: the tab graveyard on a scrubbed rail (the house StopDoing
- * recipe) beside the one console that replaces it — a CSS crop of the real
- * Wieman OS Overview, no stretching of the portrait source.
+ * recipe) beside an illustrative console built from fictional data.
  */
 export default function OsShift() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -159,9 +158,9 @@ export default function OsShift() {
                   borderTop: "1px solid var(--border-soft)",
                 }}
               >
-                Six places, zero agreement between them — and you are the sync
-                layer. Wieman OS replaces the whole stack with one login that
-                already knows the answer.
+                A client is waiting, an invoice is open, and the next task is
+                somewhere in your inbox. Wieman OS gives you one place to review
+                those threads, while your connected tools keep doing their jobs.
               </p>
             </div>
           </div>
@@ -182,23 +181,7 @@ export default function OsShift() {
               <ScrambleText text="ONE CONSOLE" />
             </div>
             <div className="os-frame" style={{ aspectRatio: "936 / 582" }}>
-              {/* CSS crop of the 1080x1350 capture down to the console window
-                  (x 72-1008, y 440-1022) — portrait source, never stretched. */}
-              <Image
-                src="/wieman-os/console-overview.png"
-                alt="The Wieman OS Overview: a morning brief covering money, the day's priorities, and two items that need attention, above live status for eight systems."
-                width={1080}
-                height={1350}
-                sizes="(max-width: 880px) 92vw, 620px"
-                style={{
-                  position: "absolute",
-                  width: "115.39%",
-                  maxWidth: "none",
-                  height: "auto",
-                  left: "-7.7%",
-                  top: "-75.6%",
-                }}
-              />
+              <OsProductPreview variant="overview" />
             </div>
             <p
               style={{
@@ -211,8 +194,8 @@ export default function OsShift() {
                 marginTop: 18,
               }}
             >
-              THE OVERVIEW, THIS MORNING. IT WRITES THE BRIEF BEFORE YOU SIT
-              DOWN: WHAT&apos;S UP, WHAT&apos;S OWED, WHAT TO DO FIRST.
+              ILLUSTRATIVE OVERVIEW WITH SYNTHETIC DATA. YOUR ACCOUNTS
+              SUPPLY THE CONTEXT AFTER SETUP.
             </p>
           </Reveal>
         </div>

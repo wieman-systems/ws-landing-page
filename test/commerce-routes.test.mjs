@@ -36,8 +36,8 @@ function fixture(t) {
     OS_COMMERCE_URL: 'https://store-db.supabase.co', OS_COMMERCE_SECRET_KEY: 'service-key-adapter-only', OS_STRIPE_PRICE_SELF_SERVE: 'price_selfserve', OS_STRIPE_PRICE_ASSISTED: 'price_assisted',
     OS_COMMERCE_ENABLED: '1', OS_RELEASE_VERIFIED: '1', OS_RELEASE_VERSION: 'release-v1', OS_RECOVERY_FROM: 'Wieman Systems <support@example.com>', RESEND_API_KEY: 're_adapter_only', OS_TAX_MODE: 'none', OS_TEST_ACCESS_TOKEN: 'test-only-capability-'.repeat(3) };
   const prior = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]])); Object.assign(process.env, env);
-  const oldFetch = globalThis.fetch; const oldError = console.error; const logs = []; const calls = []; const orders = new Map(); const sessions = new Map(); const charges = new Map();
-  const controls = { storageStatus: 200, storageType: 'application/zip', storageSize: '128', storageThrow: false, mailThrow: false, mailStatus: 200, lookupThrow: false };
+  const oldFetch = globalThis.fetch; const oldError = console.error; const logs = []; const calls = []; const orders = new Map(); const sessions = new Map(); const charges = new Map(); const notifications = new Map();
+  const controls = { storageStatus: 200, storageType: 'application/zip', storageSize: '128', storageThrow: false, mailThrow: false, mailStatus: 200, lookupThrow: false, notificationAckThrow: false };
   const zip = Buffer.alloc(128); zip.write('PK'); globalThis.__commerceAfter = [];
   console.error = (...args) => logs.push(args.join(' '));
   globalThis.fetch = async (rawUrl, init = {}) => {
@@ -48,7 +48,7 @@ function fixture(t) {
       return new Response(init.method === 'HEAD' ? null : zip, { status: controls.storageStatus, headers: { 'Content-Type': controls.storageType, 'Content-Length': controls.storageSize } });
     }
     if (url.pathname.endsWith('/rpc/os_commerce_rate_limit')) return json(true);
-    if (url.hostname === 'api.resend.com') { if (controls.mailThrow) throw new Error('Sensitive mail error'); return json({}, controls.mailStatus); }
+    if (url.hostname === 'api.resend.com') { if (controls.mailThrow) throw new Error('Sensitive mail error'); return json({id:'mail_adapter'}, controls.mailStatus); }
     if (url.pathname.startsWith('/v1/prices/')) {
       const id = url.pathname.split('/').at(-1); return json({ id, active: true, type: 'one_time', unit_amount: id === 'price_selfserve' ? 79900 : 249900, currency: 'usd', livemode: false, tax_behavior: 'exclusive' });
     }
@@ -63,6 +63,15 @@ function fixture(t) {
       const snapshot = JSON.parse(init.body).p_snapshot; const order = orders.get(snapshot.order_id);
       if (order.status !== 'refunded') order.status = snapshot.status;
       return json({ order, newlyFulfilled: false });
+    }
+    if (url.pathname.endsWith('/rpc/os_commerce_prepare_notification')) {
+      const body=JSON.parse(init.body);const order=orders.get(body.p_order_id);if(order.status!=='paid'||order.livemode!==body.p_livemode)return json(null);
+      let notification=notifications.get(order.id);if(notification?.sent_at)return json(null);
+      if(!notification){notification={order_id:order.id,kind:'purchase-welcome-v1',payload:body.p_payload};notifications.set(order.id,notification);}return json(notification);
+    }
+    if (url.pathname.endsWith('/rpc/os_commerce_mark_notification_sent')) {
+      if(controls.notificationAckThrow)throw new Error('Sensitive notification DB error');
+      const body=JSON.parse(init.body);Object.assign(notifications.get(body.p_order_id),{sent_at:'now',provider_id:body.p_provider_id});return json(true);
     }
     if (url.pathname.endsWith('/rpc/os_commerce_issue_recovery')) {
       if (controls.lookupThrow) throw new Error('Sensitive DB error');
@@ -97,7 +106,7 @@ function fixture(t) {
     Object.assign(session, { status: 'complete', payment_status: 'paid', payment_intent: { id: 'pi_test', status: 'succeeded', amount: order.amount_cents, amount_received: order.amount_cents, currency: 'usd', livemode: false, latest_charge: 'ch_test', metadata: { app: 'wieman_os', order_id: order.id } } });
     return charge;
   };
-  return { env, controls, calls, logs, request, create, pay, zip, orders, runAfter: async () => { const queued = globalThis.__commerceAfter.splice(0); for (const callback of queued) await callback(); } };
+  return { env, controls, calls, logs, request, create, pay, zip, orders, sessions, notifications, runAfter: async () => { const queued = globalThis.__commerceAfter.splice(0); for (const callback of queued) await callback(); } };
 }
 
 test('new checkout requires verified release, email delivery config and explicit enablement before touching providers', async (t) => {
@@ -183,4 +192,17 @@ test('storage paths validate release version and refuse upstream redirects with 
   const f = fixture(t); await assert.rejects(releaseResponse('../private'), (error) => error.code === 'release_config'); assert.equal(f.calls.length, 0);
   f.controls.storageStatus = 302; await assert.rejects(releaseResponse('release-v1'), (error) => error.code === 'release_unavailable');
   assert.equal(f.calls[0].init.redirect, 'error');
+});
+
+test('verified duplicate webhook delivers browser-first purchase once and retries provider or DB acknowledgment failures',async(t)=>{
+  const f=fixture(t);const created=await f.create();f.pay(created);process.env.OS_COMMERCE_ENABLED='0';
+  const session=f.sessions.get(created.order.checkout_session_id);const raw=JSON.stringify({id:'evt_paidadapter',type:'checkout.session.completed',livemode:false,data:{object:{id:session.id,metadata:session.metadata}}});
+  const time=Math.floor(Date.now()/1000);const signature=`t=${time},v1=${createHmac('sha256',f.env.OS_STRIPE_WEBHOOK_SECRET).update(`${time}.${raw}`).digest('hex')}`;
+  const send=()=>webhookRoute.POST(f.request('webhook',raw,{headers:{'stripe-signature':signature}}));
+  f.controls.mailThrow=true;const initial=await send();assert.equal(initial.status,503,await initial.text());assert.equal(created.order.status,'paid');assert.equal(f.notifications.get(created.order.id).sent_at,undefined);
+  f.controls.mailThrow=false;f.controls.notificationAckThrow=true;assert.equal((await send()).status,503);
+  f.controls.notificationAckThrow=false;const response=await send();assert.equal(response.status,200);assert.equal((await response.json()).newlyFulfilled,false);assert.ok(f.notifications.get(created.order.id).sent_at);
+  const mails=f.calls.filter(call=>call.url==='https://api.resend.com/emails');assert.equal(new Set(mails.map(call=>call.init.headers['Idempotency-Key'])).size,1);assert.equal(new Set(mails.map(call=>call.init.body)).size,1);
+  const count=mails.length;assert.equal((await send()).status,200);assert.equal(f.calls.filter(call=>call.url==='https://api.resend.com/emails').length,count);
+  assert.ok(f.logs.every(line=>!line.includes(created.cookie)&&!line.includes('buyer@example.com')&&!line.includes('Sensitive')));
 });

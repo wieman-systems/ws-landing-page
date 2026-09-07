@@ -56,7 +56,11 @@ export type CommerceStore = {
   progress(id: string, steps: string[]): Promise<Order>;
   issueRecovery(email: string, hash: string, expiresAt: string, livemode: boolean): Promise<Order | null>;
   consumeRecovery(id: string, hash: string, accessHash: string, expiresAt: string, livemode: boolean): Promise<Order | null>;
+  prepareNotification(id: string, livemode: boolean, payload: PurchaseEmail): Promise<PurchaseNotification | null>;
+  markNotificationSent(id: string, providerId: string): Promise<boolean>;
 };
+export type PurchaseEmail = { from: string; to: string[]; subject: string; text: string };
+export type PurchaseNotification = { order_id: string; kind: string; payload: PurchaseEmail; requires_review?: boolean };
 
 export class CommerceError extends Error {
   status: number;
@@ -405,5 +409,7 @@ export function createSupabaseStore(options: { url: string; serviceKey: string; 
     progress: (id, steps) => rpc<Order>("os_commerce_progress", { p_order_id: id, p_steps: steps }),
     issueRecovery: (email, hash, expiresAt, livemode) => rpc<Order | null>("os_commerce_issue_recovery", { p_email: email, p_hash: hash, p_expires: expiresAt, p_livemode: livemode }),
     consumeRecovery: (id, hash, accessHash, expiresAt, livemode) => rpc<Order | null>("os_commerce_consume_recovery", { p_order_id: id, p_hash: hash, p_access_hash: accessHash, p_expires: expiresAt, p_livemode: livemode }),
+    prepareNotification: (id, livemode, payload) => rpc<PurchaseNotification | null>("os_commerce_prepare_notification", { p_order_id: id, p_livemode: livemode, p_payload: payload }),
+    markNotificationSent: (id, providerId) => rpc<boolean>("os_commerce_mark_notification_sent", { p_order_id: id, p_provider_id: providerId }),
   };
 }

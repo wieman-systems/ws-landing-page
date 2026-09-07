@@ -33,6 +33,9 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
           await assert.rejects(query("select * from public.os_commerce_orders"), /permission denied/);
           await assert.rejects(query("select public.os_commerce_settle('evt_x','{}'::jsonb)"), /permission denied/);
           await assert.rejects(query("select * from public.os_commerce_events"), /permission denied/);
+          await assert.rejects(query("select * from public.os_commerce_notifications"), /permission denied/);
+          await assert.rejects(query("select public.os_commerce_prepare_notification(gen_random_uuid(),false,'{}'::jsonb)"), /permission denied/);
+          await assert.rejects(query("select public.os_commerce_mark_notification_sent(gen_random_uuid(),'mail_one')"), /permission denied/);
         } finally { await db.exec("reset role"); }
       }
       const rows = await query("select relname, relrowsecurity from pg_class where relname in ('os_commerce_orders','os_commerce_events')");
@@ -94,6 +97,38 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
       assert.equal(await issue(true), null); assert.ok(await issue(false)); assert.equal(await issue(false), null);
       const consume = (mode) => scalar("select public.os_commerce_consume_recovery($1,$2,$3,now()+interval '90 days',$4)", [order.id, token, "b".repeat(64), mode]);
       assert.equal(await consume(true), null); const recovered = await consume(false); assert.equal(recovered.access_hash, "b".repeat(64)); assert.equal(recovered.recovery_hash, null); assert.equal(await consume(false), null);
+    });
+    await t.test("welcome outbox is atomic, unique across browser-first/duplicate settlement and denies invalid recipients",async()=>{
+      const snapshot=await insert();const id=snapshot.order_id;
+      assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),0);
+      await assert.rejects(settle('evt_mail_rollback',{...snapshot,amount_cents:1}),/snapshot mismatch/);
+      assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),0);
+      const order=(await settle('reconcile_browser_first',snapshot)).order;
+      await settle('evt_mail_duplicate',snapshot);await settle('evt_mail_duplicate',snapshot);
+      assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),1);
+      const payload={from:'support@example.test',to:[order.email],subject:'Purchase ready',text:'Static setup and recovery instructions'};
+      const prepare=(body=payload,mode=false)=>scalar('select public.os_commerce_prepare_notification($1,$2,$3::jsonb)',[id,mode,JSON.stringify(body)]);
+      assert.equal(await prepare(payload,true),null);
+      await assert.rejects(prepare({...payload,to:['different@example.test']}),/Invalid purchase notification/);
+      const first=await prepare();assert.deepEqual(first.payload,payload);assert.equal(first.attempt_count,1);
+      const retry=await prepare({...payload,from:'changed@example.test'});assert.deepEqual(retry.payload,payload);assert.equal(retry.attempt_count,2);
+      assert.equal(await scalar('select public.os_commerce_mark_notification_sent($1,$2)',[id,'mail_receipt']),true);
+      assert.equal(await scalar('select public.os_commerce_mark_notification_sent($1,$2)',[id,'mail_receipt']),true);
+      await assert.rejects(scalar('select public.os_commerce_mark_notification_sent($1,$2)',[id,'mail_different']),/receipt conflict/);
+      assert.equal(await prepare(),null);
+      await db.exec(sql);assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[id]),1);
+      assert.equal((await query('select provider_id from public.os_commerce_notifications where order_id=$1',[id]))[0].provider_id,'mail_receipt');
+    });
+    await t.test("notification revocation and retry retention fail closed without changing entitlement",async()=>{
+      const snapshot=await insert();const id=snapshot.order_id;const order=(await settle('evt_mail_age',snapshot)).order;
+      const payload={from:'support@example.test',to:[order.email],subject:'Ready',text:'Setup'};
+      const prepare=()=>scalar('select public.os_commerce_prepare_notification($1,false,$2::jsonb)',[id,JSON.stringify(payload)]);
+      await prepare();await query("update public.os_commerce_notifications set first_attempt_at=now()-interval '23 hours' where order_id=$1",[id]);
+      assert.deepEqual(await prepare(),{requires_review:true});
+      await settle('evt_mail_refund',{...snapshot,status:'refunded'});assert.equal(await prepare(),null);
+      assert.ok((await query('select canceled_at from public.os_commerce_notifications where order_id=$1',[id]))[0].canceled_at);
+      const unpaid=await insert();await settle('evt_mail_refund_first',{...unpaid,status:'refunded'});
+      assert.equal(await scalar('select count(*)::int from public.os_commerce_notifications where order_id=$1',[unpaid.order_id]),0);
     });
   } finally { await db.close(); }
 });

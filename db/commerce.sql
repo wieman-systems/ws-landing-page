@@ -47,12 +47,38 @@ create table if not exists public.os_commerce_events (
   created_at timestamptz not null default now()
 );
 
+-- A welcome is transactional purchase delivery, not a marketing subscription. The
+-- exact provider payload is saved before its first attempt so retries stay identical.
+create table if not exists public.os_commerce_notifications (
+  order_id uuid not null references public.os_commerce_orders(id),
+  kind text not null check (kind = 'purchase-welcome-v1'),
+  created_at timestamptz not null default now(),
+  payload jsonb,
+  first_attempt_at timestamptz,
+  last_attempt_at timestamptz,
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  sent_at timestamptz,
+  provider_id text,
+  canceled_at timestamptz,
+  primary key (order_id, kind),
+  check ((sent_at is null) = (provider_id is null))
+);
+-- Existing fulfilled purchases can be delivered on their next verified webhook.
+-- Applying the migration itself never sends email or changes purchase entitlement.
+insert into public.os_commerce_notifications(order_id, kind)
+  select id, 'purchase-welcome-v1' from public.os_commerce_orders
+  where status = 'paid' and fulfilled_at is not null
+  on conflict (order_id, kind) do nothing;
+
 alter table public.os_commerce_orders enable row level security;
 alter table public.os_commerce_events enable row level security;
+alter table public.os_commerce_notifications enable row level security;
 -- No anonymous or authenticated policies: buyers access only the authenticated server API.
 revoke all on public.os_commerce_orders, public.os_commerce_events from public, anon, authenticated;
+revoke all on public.os_commerce_notifications from public, anon, authenticated;
 grant select, insert, update on public.os_commerce_orders to service_role;
 grant select, insert on public.os_commerce_events to service_role;
+grant select on public.os_commerce_notifications to service_role;
 
 create or replace function public.os_commerce_attach_session(p_order_id uuid, p_session_id text)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
@@ -120,6 +146,14 @@ begin
     updates_until = case when is_new then now() + interval '1 year' else updates_until end,
     updated_at = case when status <> target_state then now() else updated_at end
   where id = o.id returning * into o;
+  if is_new then
+    insert into public.os_commerce_notifications(order_id, kind)
+      values (o.id, 'purchase-welcome-v1') on conflict (order_id, kind) do nothing;
+  end if;
+  if o.status <> 'paid' then
+    update public.os_commerce_notifications set canceled_at = coalesce(canceled_at, now())
+      where order_id = o.id and sent_at is null;
+  end if;
   return jsonb_build_object('order', to_jsonb(o), 'newlyFulfilled', is_new);
 end;
 $$;
@@ -168,15 +202,63 @@ begin
 end;
 $$;
 
+-- No in-process queue: the webhook gets a retryable error on provider/DB failure.
+-- Concurrent sends use the same saved payload and Resend idempotency key. Resend
+-- retains keys for 24h; after 23h an uncertain attempt requires operator review.
+create or replace function public.os_commerce_prepare_notification(p_order_id uuid, p_livemode boolean, p_payload jsonb)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
+declare o public.os_commerce_orders; n public.os_commerce_notifications;
+begin
+  select * into o from public.os_commerce_orders where id = p_order_id for update;
+  if not found or o.status <> 'paid' or o.livemode is distinct from p_livemode then return null; end if;
+  select * into n from public.os_commerce_notifications where order_id = p_order_id and kind = 'purchase-welcome-v1' for update;
+  if not found then raise exception 'Purchase notification missing'; end if;
+  if n.sent_at is not null or n.canceled_at is not null then return null; end if;
+  if n.first_attempt_at <= now() - interval '23 hours' then
+    return jsonb_build_object('requires_review', true);
+  end if;
+  if jsonb_typeof(p_payload) is distinct from 'object' or length(p_payload::text) > 64000
+    or (select count(*) from jsonb_object_keys(p_payload)) <> 4
+    or not (p_payload ?& array['from','to','subject','text'])
+    or p_payload->'to' is distinct from jsonb_build_array(o.email)
+    or jsonb_typeof(p_payload->'from') is distinct from 'string'
+    or jsonb_typeof(p_payload->'subject') is distinct from 'string'
+    or jsonb_typeof(p_payload->'text') is distinct from 'string'
+  then raise exception 'Invalid purchase notification'; end if;
+  update public.os_commerce_notifications set payload = coalesce(payload, p_payload),
+    first_attempt_at = coalesce(first_attempt_at, now()), last_attempt_at = now(), attempt_count = attempt_count + 1
+    where order_id = p_order_id and kind = 'purchase-welcome-v1' returning * into n;
+  return to_jsonb(n);
+end;
+$$;
+
+create or replace function public.os_commerce_mark_notification_sent(p_order_id uuid, p_provider_id text)
+returns boolean language plpgsql security definer set search_path = pg_catalog, public as $$
+declare n public.os_commerce_notifications;
+begin
+  if p_provider_id is null or p_provider_id !~ '^[A-Za-z0-9_-]{1,200}$' then raise exception 'Invalid email receipt'; end if;
+  select * into n from public.os_commerce_notifications where order_id = p_order_id and kind = 'purchase-welcome-v1' for update;
+  if not found or n.first_attempt_at is null then raise exception 'Notification attempt missing'; end if;
+  if n.provider_id is not null and n.provider_id <> p_provider_id then raise exception 'Email receipt conflict'; end if;
+  update public.os_commerce_notifications set sent_at = coalesce(sent_at, now()), provider_id = p_provider_id
+    where order_id = p_order_id and kind = 'purchase-welcome-v1';
+  return true;
+end;
+$$;
+
 revoke all on function public.os_commerce_attach_session(uuid, text) from public, anon, authenticated;
 revoke all on function public.os_commerce_settle(text, jsonb) from public, anon, authenticated;
 revoke all on function public.os_commerce_progress(uuid, text[]) from public, anon, authenticated;
 revoke all on function public.os_commerce_issue_recovery(text, text, timestamptz, boolean) from public, anon, authenticated;
 revoke all on function public.os_commerce_consume_recovery(uuid, text, text, timestamptz, boolean) from public, anon, authenticated;
+revoke all on function public.os_commerce_prepare_notification(uuid, boolean, jsonb) from public, anon, authenticated;
+revoke all on function public.os_commerce_mark_notification_sent(uuid, text) from public, anon, authenticated;
 grant execute on function public.os_commerce_attach_session(uuid, text) to service_role;
 grant execute on function public.os_commerce_settle(text, jsonb) to service_role;
 grant execute on function public.os_commerce_progress(uuid, text[]) to service_role;
 grant execute on function public.os_commerce_issue_recovery(text, text, timestamptz, boolean) to service_role;
 grant execute on function public.os_commerce_consume_recovery(uuid, text, text, timestamptz, boolean) to service_role;
+grant execute on function public.os_commerce_prepare_notification(uuid, boolean, jsonb) to service_role;
+grant execute on function public.os_commerce_mark_notification_sent(uuid, text) to service_role;
 
 commit;

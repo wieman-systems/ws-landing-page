@@ -70,6 +70,14 @@ Recovery must be tested against the real configured mail sender. Responses never
 confirm whether an email matches a purchase. If mail fails, inspect provider status
 and sanitized logs; do not reveal tokens to diagnose delivery.
 
+A successful payment also queues a transactional welcome email with static links
+to the purchase workspace and recovery page. It contains no capability token or
+source download URL. The durable outbox records the payload and send state; payment
+webhook retries also retry unsent mail even when browser reconciliation granted the
+license first. Provider idempotency prevents repeat sends within its retention
+window. An uncertain send older than 23 hours needs operator review of Resend's
+delivery history before retrying; never blindly clear that safeguard or the sent flag.
+
 The purchase workspace stores only order metadata and the buyer's checklist. A
 checked box is self-reported progress, not automatic proof of installation security.
 

@@ -78,6 +78,15 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
       await assert.rejects(settle("evt_taxchange",{...taxable,amount_tax_cents:0,amount_total_cents:79900}),/snapshot mismatch/);
       const legacy=await insert();const old=await settle("evt_oldcaller",legacy);assert.equal(old.order.tax_mode,"none");assert.equal(old.order.amount_total_cents,79900);
     });
+    await t.test('US-business country restriction is per-order, additive and enforced by settlement without rewriting legacy purchases',async()=>{
+      const legacy=await insert();const old=(await settle('evt_legacycountry',legacy)).order;assert.equal(old.business_country,null);
+      const snapshot=await insert();await query("update public.os_commerce_orders set business_country='US' where id=$1",[snapshot.order_id]);
+      await assert.rejects(settle('evt_countrymissing',snapshot),/snapshot mismatch/);
+      await assert.rejects(settle('evt_countryforeign',{...snapshot,business_country:'CA'}),/snapshot mismatch/);
+      const paid=(await settle('evt_countryverified',{...snapshot,business_country:'US'})).order;assert.equal(paid.status,'paid');assert.equal(paid.business_country,'US');
+      await db.exec(sql);assert.equal(await scalar('select business_country from public.os_commerce_orders where id=$1',[legacy.order_id]),null);
+      assert.equal(await scalar('select business_country from public.os_commerce_orders where id=$1',[snapshot.order_id]),'US');
+    });
     await t.test("session, payment and event identity cannot be rebound to another order", async () => {
       const a = await insert(); const b = await insert(); await settle("evt_owner", a);
       await assert.rejects(settle("evt_otherorder", { ...b, checkout_session_id: a.checkout_session_id }), /unique constraint/);

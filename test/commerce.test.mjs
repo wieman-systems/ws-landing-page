@@ -68,6 +68,10 @@ function fixture(options = {}) {
       assert.equal(params.get("mode"), "payment");
       assert.equal(params.get("adaptive_pricing[enabled]"), "false");
       assert.equal(params.get("payment_method_types[0]"), "card");
+      const restricted=orders.get(params.get('client_reference_id')).business_country==='US';
+      assert.equal(params.get('shipping_address_collection[allowed_countries][0]'),restricted?'US':null);
+      assert.equal(params.get('custom_text[shipping_address][message]'),restricted?'US business location for this digital license. Nothing is shipped.':null);
+      assert.equal(params.get('shipping_options[0][shipping_rate]'),null);
       assert.equal(params.get("success_url"), "https://example.test/wieman-os/onboarding?session_id={CHECKOUT_SESSION_ID}");
       assert.ok(orders.has(params.get("client_reference_id")), "Order must be durable before Stripe checkout");
       const price = prices.get(params.get("line_items[0][price]"));
@@ -78,6 +82,7 @@ function fixture(options = {}) {
           tier_id: params.get("metadata[tier_id]"), offer_version: params.get("metadata[offer_version]") }, payment_intent: null,
         total_details: { amount_discount: 0, amount_tax: 0, amount_shipping: 0 },
         automatic_tax: { enabled: params.get("automatic_tax[enabled]") === "true", status: null },
+        shipping_address_collection: restricted ? {allowed_countries:['US']} : null,
       };
       sessions.set(id, session); keys.set(key, id);
       items.set(id, { has_more: false, data: [{ quantity: 1, amount_subtotal: price.unit_amount, currency: price.currency, price: clone(price) }] });
@@ -87,7 +92,7 @@ function fixture(options = {}) {
     async retrieveLineItems(id) { return clone(items.get(id)); },
     async retrieveCharge(id) { return clone(charges.get(id)); },
   };
-  const service = createCommerce({ offer, siteUrl: "https://example.test", stripe, store, webhookSecret: SIGNING_SECRET, livemode: false, releaseVersion: "release-123", now: () => currentTime, taxMode: options.taxMode });
+  const service = createCommerce({ offer, siteUrl: "https://example.test", stripe, store, webhookSecret: SIGNING_SECRET, livemode: false, releaseVersion: "release-123", now: () => currentTime, taxMode: options.taxMode, businessCountry:options.businessCountry });
   const checkout = (input = {}) => service.createCheckout({ tierId: "self-serve", email: "buyer@example.test", acceptedTerms: true, ...input });
   function pay(result) {
     const order = orders.get(result.orderId); const session = sessions.get(order.checkout_session_id);
@@ -98,6 +103,7 @@ function fixture(options = {}) {
     charges.set(charge.id, charge);
     Object.assign(session, { status: "complete", payment_status: "paid", customer_details: { email: order.email },
       automatic_tax: { enabled: order.tax_mode === "automatic", status: order.tax_mode === "automatic" ? "complete" : null },
+      collected_information: order.business_country==='US' ? {shipping_details:{address:{country:'US'}}} : null,
       payment_intent: { id: charge.payment_intent, status: "succeeded", amount: gross, amount_received: gross,
         currency: order.currency, livemode: false, latest_charge: charge.id, metadata: { app: "wieman_os", order_id: order.id } } });
     return { session, charge };
@@ -124,6 +130,35 @@ test("terms, email, unknown tier and provider price mismatch fail before Checkou
   f.prices.get("price_selfserve").unit_amount = 1;
   await assert.rejects(f.checkout(), code("stripe_price_configuration_mismatch"));
   assert.equal(f.calls.createSession, 0); assert.equal(f.orders.size, 0);
+});
+
+test('new US-business order snapshots one allowed country, digital-only address text, and no shipping charge',async()=>{
+  const f=fixture({businessCountry:'US',taxMode:'automatic'});const result=await f.checkout();const order=f.orders.get(result.orderId);
+  assert.equal(order.business_country,'US');const {session}=f.pay(result);assert.deepEqual(session.shipping_address_collection.allowed_countries,['US']);
+  assert.equal((await f.webhook(session)).status,'paid');assert.ok((await f.service.authorizeDownload(result.orderCookie)).licenseId);
+});
+
+test('US-business fulfillment accepts both Stripe address shapes and rejects missing, foreign or conflicting countries',async()=>{
+  for(const variant of ['legacy','missing','foreign','conflict','collection-missing','collection-broader']){
+    const f=fixture({businessCountry:'US'});const result=await f.checkout();const {session}=f.pay(result);
+    if(variant==='legacy'){session.collected_information=null;session.shipping_details={address:{country:'US'}};assert.equal((await f.webhook(session)).status,'paid');continue;}
+    if(variant==='missing')session.collected_information=null;
+    if(variant==='foreign')session.collected_information.shipping_details.address.country='CA';
+    if(variant==='conflict')session.shipping_details={address:{country:'CA'}};
+    if(variant==='collection-missing')session.shipping_address_collection=null;
+    if(variant==='collection-broader')session.shipping_address_collection.allowed_countries=['US','CA'];
+    await assert.rejects(f.webhook(session),code(variant.startsWith('collection')?'checkout_business_country_configuration':'checkout_business_country_mismatch'));
+    assert.equal(f.orders.get(result.orderId).license_id,null);assert.equal(f.calls.settle,0);
+  }
+});
+
+test('US-only launch leaves previously created orders valid and changing global policy cannot weaken new order snapshots',async()=>{
+  const old=fixture();const legacy=await old.checkout();const paid=old.pay(legacy);
+  const restricted=createCommerce({offer,siteUrl:'https://example.test',stripe:old.stripe,store:old.store,webhookSecret:SIGNING_SECRET,livemode:false,businessCountry:'US',now:()=>NOW});
+  assert.equal((await restricted.readOrder(legacy.orderCookie,{sessionId:paid.session.id})).status,'paid');assert.equal(old.orders.get(legacy.orderId).business_country,null);
+  const fresh=fixture({businessCountry:'US'});const recent=await fresh.checkout();const invalid=fresh.pay(recent);invalid.session.collected_information=null;
+  const relaxed=createCommerce({offer,siteUrl:'https://example.test',stripe:fresh.stripe,store:fresh.store,webhookSecret:SIGNING_SECRET,livemode:false,now:()=>NOW});
+  await assert.rejects(relaxed.readOrder(recent.orderCookie,{sessionId:invalid.session.id}),code('checkout_business_country_mismatch'));
 });
 
 test("failed durable order insert never opens Stripe Checkout", async () => {

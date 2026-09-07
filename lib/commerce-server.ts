@@ -45,7 +45,7 @@ export function commerceRuntime() {
   const db=databaseSettings();
   return createCommerce({
     offer: { version: WIEMAN_OS_OFFER.version, tiers: WIEMAN_OS_OFFER.tiers.map(t => ({id:t.id,amountCents:t.amountCents,currency:WIEMAN_OS_OFFER.currency,stripePriceId:(t.id==='self-serve'?process.env.OS_STRIPE_PRICE_SELF_SERVE:process.env.OS_STRIPE_PRICE_ASSISTED)!})) },
-    siteUrl:s.siteUrl, livemode:s.mode==='live', releaseVersion:s.releaseVersion||undefined, taxMode:s.taxMode as 'none'|'automatic',
+    siteUrl:s.siteUrl, livemode:s.mode==='live', releaseVersion:s.releaseVersion||undefined, taxMode:s.taxMode as 'none'|'automatic', businessCountry:'US',
     webhookSecret:process.env.OS_STRIPE_WEBHOOK_SECRET!,
     stripe:createStripeClient({secretKey:s.key}),
     store:createSupabaseStore({url:db.url,serviceKey:db.key}),

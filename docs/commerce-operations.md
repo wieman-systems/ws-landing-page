@@ -51,6 +51,11 @@ Stripe Price or replace a delivered release in place.
    Tax requires correctly configured Stripe Tax settings and registrations where
    applicable. An empty registrations list is not proof no obligation exists.
    Tax changes apply to new orders; existing orders keep their original snapshots.
+   Initial new orders also snapshot a U.S. business-location restriction. Stripe
+   collects only U.S. business/use locations with explicit digital-license wording;
+   no physical shipping charge is added. Fulfillment checks the fresh Stripe address.
+   This is a declared customer location, not independent proof of residency. Legacy
+   orders keep their original unrestricted country snapshot.
 9. Switch to verified live keys, live Prices and live endpoint secret. Enable new
    sales only after the exact deployed configuration is checked. Independently
    verify the public price, checkout amount/mode, security headers, and runtime logs.

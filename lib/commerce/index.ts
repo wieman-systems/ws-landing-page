@@ -13,6 +13,7 @@ export type Order = {
   terms_accepted_at: string; progress: string[];
   tax_mode?: TaxMode; amount_tax_cents?: number; amount_total_cents?: number | null;
   updates_until?: string | null;
+  business_country?: 'US' | null;
 };
 type Price = { id: string; active?: boolean; type: string; unit_amount: number; currency: string; livemode: boolean; tax_behavior?: string };
 type Charge = {
@@ -31,6 +32,9 @@ type Session = {
   metadata: Record<string, string>; payment_intent: PaymentIntent | string | null;
   total_details?: { amount_discount: number; amount_shipping: number; amount_tax: number };
   automatic_tax?: { enabled: boolean; status: string | null; liability?: { type: string } | null };
+  shipping_address_collection?: { allowed_countries: string[] } | null;
+  shipping_details?: { address?: { country?: string | null } | null } | null;
+  collected_information?: { shipping_details?: { address?: { country?: string | null } | null } | null } | null;
 };
 type LineItems = { has_more: boolean; data: { quantity: number; amount_subtotal: number; currency: string; price: Price }[] };
 export type StripeClient = {
@@ -46,6 +50,7 @@ type Settlement = {
   status: Exclude<OrderStatus, "pending">; amount_cents: number; currency: string;
   stripe_price_id: string; offer_version: string; livemode: boolean;
   tax_mode: TaxMode; amount_tax_cents: number; amount_total_cents: number;
+  business_country: 'US' | null;
 };
 export type CommerceStore = {
   create(order: Order): Promise<Order>;
@@ -130,11 +135,12 @@ export function verifyStripeEvent(rawBody: string | Buffer, signature: string | 
 
 export function createCommerce(options: {
   offer: Offer; siteUrl: string; stripe: StripeClient; store: CommerceStore;
-  webhookSecret: string; livemode: boolean; releaseVersion?: string; now?: () => number; taxMode?: TaxMode;
+  webhookSecret: string; livemode: boolean; releaseVersion?: string; now?: () => number; taxMode?: TaxMode; businessCountry?: 'US';
 }) {
   const { offer, stripe, store, webhookSecret, livemode } = options;
   const taxMode = options.taxMode ?? "none";
   if (!["none", "automatic"].includes(taxMode)) throw new CommerceError(503, "invalid_tax_configuration");
+  if (options.businessCountry !== undefined && options.businessCountry !== 'US') throw new CommerceError(503, 'invalid_business_country');
   const now = options.now ?? Date.now;
   const site = new URL(options.siteUrl);
   const localTest = !livemode && site.protocol === "http:" && ["localhost", "127.0.0.1"].includes(site.hostname);
@@ -152,6 +158,7 @@ export function createCommerce(options: {
     return order;
   }
   function validateSession(order: Order, session: Session) {
+    if (order.business_country === 'US' && (session.shipping_address_collection?.allowed_countries?.length !== 1 || session.shipping_address_collection.allowed_countries[0] !== 'US')) throw new CommerceError(409, 'checkout_business_country_configuration');
     const mode = order.tax_mode ?? "none";
     const details = session.total_details;
     const tax = details?.amount_tax ?? 0;
@@ -174,6 +181,13 @@ export function createCommerce(options: {
     if (session.id !== sessionId) throw new CommerceError(409, "checkout_order_mismatch");
     validateSession(order, session);
     if (session.status !== "complete" || session.payment_status !== "paid") return { order, newlyFulfilled: false };
+    if (order.business_country === 'US') {
+      // Acacia exposed both shapes; Basil removed the legacy top-level field. Never
+      // trust the webhook's copy or a client-supplied address to grant entitlement.
+      const current = session.collected_information?.shipping_details?.address?.country;
+      const legacy = session.shipping_details?.address?.country;
+      if ((current ?? legacy) !== 'US' || (current != null && legacy != null && current !== legacy)) throw new CommerceError(409, 'checkout_business_country_mismatch');
+    }
     const items = await stripe.retrieveLineItems(session.id);
     const item = items.data?.[0];
     if (items.has_more !== false || items.data?.length !== 1 || item.quantity !== 1 || item.amount_subtotal !== order.amount_cents ||
@@ -195,6 +209,7 @@ export function createCommerce(options: {
       status, amount_cents: order.amount_cents, currency: order.currency, stripe_price_id: order.stripe_price_id,
       offer_version: order.offer_version, livemode,
       tax_mode: order.tax_mode ?? "none", amount_tax_cents: session.total_details?.amount_tax ?? 0, amount_total_cents: gross,
+      business_country: order.business_country ?? null,
     });
   }
   async function ensureSession(order: Order) {
@@ -218,6 +233,10 @@ export function createCommerce(options: {
         "payment_intent_data[receipt_email]": order.email,
         "automatic_tax[enabled]": String((order.tax_mode ?? "none") === "automatic"),
         ...((order.tax_mode ?? "none") === "automatic" ? { billing_address_collection: "required" } : {}),
+        ...(order.business_country === 'US' ? {
+          'shipping_address_collection[allowed_countries][0]': 'US',
+          'custom_text[shipping_address][message]': 'US business location for this digital license. Nothing is shipped.',
+        } : {}),
       });
       session = await stripe.createSession(params, `os-checkout-${order.id}`);
     }
@@ -283,6 +302,7 @@ export function createCommerce(options: {
           payment_intent_id: null, charge_id: null, license_id: null, fulfilled_at: null,
           created_at: timestamp, updated_at: timestamp, terms_accepted_at: timestamp, progress: [],
           tax_mode: taxMode, amount_tax_cents: 0, amount_total_cents: taxMode === "none" ? tier.amountCents : null,
+          business_country: options.businessCountry ?? null,
         });
       }
       try {

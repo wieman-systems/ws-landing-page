@@ -83,7 +83,8 @@ function fixture(t) {
       const session = { id, url: `https://checkout.stripe.com/c/pay/${id}`, mode: 'payment', status: 'open', payment_status: 'unpaid', livemode: false,
         amount_subtotal: amount, amount_total: amount, currency: 'usd', client_reference_id: params.get('client_reference_id'), customer_email: params.get('customer_email'),
         metadata: { app: params.get('metadata[app]'), order_id: params.get('metadata[order_id]'), tier_id: params.get('metadata[tier_id]'), offer_version: params.get('metadata[offer_version]') },
-        total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 }, automatic_tax: { enabled: false, status: null }, payment_intent: null, price };
+        total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 }, automatic_tax: { enabled: false, status: null }, payment_intent: null, price,
+        shipping_address_collection: params.get('shipping_address_collection[allowed_countries][0]')==='US'?{allowed_countries:['US']}:null };
       sessions.set(id, session); return json(session);
     }
     if (url.pathname.endsWith('/line_items')) {
@@ -103,7 +104,7 @@ function fixture(t) {
   const pay = (created) => {
     const order = created.order; const session = sessions.get(order.checkout_session_id); const charge = { id: 'ch_test', payment_intent: 'pi_test', amount: order.amount_cents, amount_captured: order.amount_cents, amount_refunded: 0, currency: 'usd', livemode: false, paid: true, captured: true, disputed: false };
     charges.set(charge.id, charge); Object.assign(order, { status: 'paid', license_id: randomUUID(), fulfilled_at: new Date().toISOString(), payment_intent_id: 'pi_test', charge_id: 'ch_test' });
-    Object.assign(session, { status: 'complete', payment_status: 'paid', payment_intent: { id: 'pi_test', status: 'succeeded', amount: order.amount_cents, amount_received: order.amount_cents, currency: 'usd', livemode: false, latest_charge: 'ch_test', metadata: { app: 'wieman_os', order_id: order.id } } });
+    Object.assign(session, { status: 'complete', payment_status: 'paid', collected_information:{shipping_details:{address:{country:'US'}}}, payment_intent: { id: 'pi_test', status: 'succeeded', amount: order.amount_cents, amount_received: order.amount_cents, currency: 'usd', livemode: false, latest_charge: 'ch_test', metadata: { app: 'wieman_os', order_id: order.id } } });
     return charge;
   };
   return { env, controls, calls, logs, request, create, pay, zip, orders, sessions, notifications, runAfter: async () => { const queued = globalThis.__commerceAfter.splice(0); for (const callback of queued) await callback(); } };
@@ -134,6 +135,10 @@ test('private ZIP HEAD validation precedes every order and Checkout creation', a
 test('valid checkout sets a secure capability cookie, uses server prices, and reveals no provider key', async (t) => {
   const f = fixture(t); const result = await f.create(); const body = await result.response.json();
   assert.ok(body.checkoutUrl.startsWith('https://checkout.stripe.com/')); assert.equal(result.order.amount_cents, 79900);
+  assert.equal(result.order.business_country,'US');
+  const checkout=f.calls.find(call=>call.url==='https://api.stripe.com/v1/checkout/sessions');
+  assert.equal(checkout.init.body.get('shipping_address_collection[allowed_countries][0]'),'US');
+  assert.equal(checkout.init.body.get('custom_text[shipping_address][message]'),'US business location for this digital license. Nothing is shipped.');
   const cookie = result.response.headers.get('set-cookie'); for (const flag of ['HttpOnly', 'Secure', 'SameSite=lax', 'Max-Age=7776000']) assert.ok(cookie.includes(flag));
   assert.ok(f.calls.findIndex((call) => call.init.method === 'HEAD') < f.calls.findIndex((call) => call.url.includes('api.stripe.com')));
   assert.ok(!JSON.stringify(body).includes(f.env.OS_COMMERCE_SECRET_KEY)); assert.ok(!JSON.stringify(body).includes(result.cookie));

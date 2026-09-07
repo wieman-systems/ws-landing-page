@@ -39,6 +39,9 @@ alter table public.os_commerce_orders add column if not exists amount_total_cent
 update public.os_commerce_orders set amount_total_cents = amount_cents where tax_mode = 'none' and amount_total_cents is null;
 alter table public.os_commerce_orders add column if not exists updates_until timestamptz;
 update public.os_commerce_orders set updates_until = fulfilled_at + interval '1 year' where fulfilled_at is not null and updates_until is null;
+-- NULL is intentionally retained for previously created orders. Only the new-order
+-- server snapshots US; a later rollout must never retroactively invalidate purchases.
+alter table public.os_commerce_orders add column if not exists business_country text check (business_country is null or business_country = 'US');
 
 create table if not exists public.os_commerce_events (
   event_id text primary key,
@@ -116,6 +119,7 @@ begin
     or p_snapshot->>'offer_version' is distinct from o.offer_version
     or (p_snapshot->>'livemode')::boolean is distinct from o.livemode
     or incoming_tax_mode is distinct from o.tax_mode
+    or p_snapshot->>'business_country' is distinct from o.business_country
     or incoming_tax < 0 or incoming_total is distinct from o.amount_cents + incoming_tax
     or (incoming_tax_mode = 'none' and incoming_tax <> 0)
     or (o.status <> 'pending' and o.amount_total_cents is not null and incoming_total <> o.amount_total_cents)

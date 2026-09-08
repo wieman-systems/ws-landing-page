@@ -86,7 +86,7 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                     padding: "5px 10px",
                   }}
                 >
-                  SET UP AT YOUR PACE
+                  GUIDED SETUP OPTION
                 </span>
               )}
               <h3 className="wd-title" style={{ fontFamily: "var(--font-display), sans-serif" }}>

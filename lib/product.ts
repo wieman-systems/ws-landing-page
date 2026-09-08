@@ -15,7 +15,7 @@ export const WIEMAN_OS_OFFER = {
       name: "Self-serve",
       tagline: "Your console. Your accounts. Your pace.",
       amountCents: 79900,
-      featured: true,
+      featured: false,
       features: [
         "One private console per business, in your hosting accounts",
         "Source package, installation tools, and step-by-step setup guide",
@@ -30,7 +30,7 @@ export const WIEMAN_OS_OFFER = {
       name: "Assisted setup",
       tagline: "The same product, with setup help.",
       amountCents: 249900,
-      featured: false,
+      featured: true,
       features: [
         "Everything in Self-serve, included in this total price",
         "Help configuring your hosting and database",

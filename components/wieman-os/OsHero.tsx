@@ -143,8 +143,8 @@ export default function OsHero({ trialUrl }: OsHeroProps) {
             ref={ctaRef}
             style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" }}
           >
-            <MagneticLink variant="outline-dark" href="/wieman-os/buy?tier=self-serve" style={{ letterSpacing: "0.16em" }}>
-              Get Wieman OS
+            <MagneticLink variant="outline-dark" href="/wieman-os/setup#fit-check" style={{ letterSpacing: "0.16em" }}>
+              Find your setup
               <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
             </MagneticLink>
             <a

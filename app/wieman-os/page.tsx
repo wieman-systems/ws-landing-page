@@ -24,7 +24,7 @@ export default function WiemanOs() {
       <CustomCursor hidden={modalOpen} />
       <Header
         onBook={onBook}
-        cta={{ label: "Get Wieman OS", shortLabel: "Get OS", href: "/wieman-os/buy?tier=self-serve" }}
+        cta={{ label: "Find your setup", shortLabel: "Setup", href: "/wieman-os/setup#fit-check" }}
       />
       <main>
         <OsHero trialUrl={TRIAL_URL} />

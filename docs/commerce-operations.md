@@ -18,10 +18,16 @@ Stripe Price or replace a delivered release in place.
 
 ## Release and launch checklist
 
-1. Run `npm test`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
-   For the independent PostgreSQL test, install `@electric-sql/pglite` in a temporary
-   directory and point `COMMERCE_PGLITE_PATH` to its `dist/index.js`. The ordinary
-   test command explicitly reports that database test as skipped without this path.
+1. Run `npm run test:release`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
+   Before release testing, provision `@electric-sql/pglite` in a separate temporary
+   tooling directory and set `COMMERCE_PGLITE_PATH` to its installed `dist/index.js`
+   file. Relative paths resolve from this repository's root; spaces are supported.
+   The release command performs no dependency installation or provider operations.
+   It runs the complete storefront test suite and fails if the runtime cannot run,
+   the independent PostgreSQL suite does not execute successfully, or any tests are
+   failed, cancelled, skipped, or TODO. Ordinary `npm test` remains available for
+   development and still skips the database test when the path is unset; that is
+   not a release pass. Local release tests do not replace the live checks below.
 2. Apply `db/commerce.sql` then `db/rate-limit.sql` to the dedicated commerce project.
    Reapply is safe. Verify RLS and denied anonymous/authenticated table and RPC access.
 3. Run the product's complete tests and installer/release tests. Cut the release

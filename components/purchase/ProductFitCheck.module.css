@@ -1,0 +1,17 @@
+.check{border:1px solid var(--fg);padding:30px;margin:0 0 36px;scroll-margin-top:24px}
+.eyebrow{font-family:var(--font-mono),monospace;font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin:0 0 14px}
+.check h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.035em;margin:0 0 16px}
+.intro,.help{color:var(--text-muted);line-height:1.65}.intro{max-width:720px;margin:0 0 28px}.help{font-size:13px;margin:10px 0 14px}
+.questions{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.question{border:0;border-top:1px solid var(--border-soft);min-width:0;margin:0;padding:16px 0 0}
+.question legend{font-weight:600;font-size:16px;line-height:1.4;padding:0 12px 0 0;max-width:100%}
+.options{display:grid;gap:8px;margin-top:14px}
+.option{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border-soft);padding:13px 14px;font-size:14px;line-height:1.5;cursor:pointer!important;min-height:48px}
+.option:has(input:checked){background:rgba(var(--ink-rgb),.05);border-color:var(--fg)}
+.option input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--fg);cursor:pointer!important}
+.result{margin-top:28px;border-left:3px solid var(--fg);background:rgba(var(--ink-rgb),.05);padding:20px;line-height:1.65}
+.result h3{font-size:21px;letter-spacing:-.025em;margin:0 0 10px}.result p{margin:0 0 12px}.result p:last-child{margin-bottom:0}.result ul{padding-left:22px}.result li{margin:0 0 8px}
+.links,.footer{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center}.links{margin-top:18px}.footer{margin-top:20px;font-size:14px}
+.check a{color:inherit;text-underline-offset:5px;line-height:1.6;overflow-wrap:anywhere}.footer button{border:1px solid var(--fg);background:transparent;color:var(--fg);font:inherit;min-height:44px;padding:10px 16px}
+.check a:focus-visible,.footer button:focus-visible,.option input:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+@media(max-width:760px){.check{padding:22px}.questions{grid-template-columns:1fr;gap:24px}.result{padding:16px}.links{align-items:flex-start;flex-direction:column;gap:12px}}

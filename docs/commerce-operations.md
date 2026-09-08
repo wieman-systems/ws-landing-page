@@ -5,6 +5,10 @@ is `lib/product.ts`: $799 self-serve and $2,499 total assisted, one-time USD, pl
 applicable tax. Customer provider bills are separate. Do not change an issued
 Stripe Price or replace a delivered release in place.
 
+Assisted checkout is itemized as the same $799 software license plus $1,700 optional
+setup/support, totaling $2,499 before tax. The DIY choice remains available. Both
+line items have quantity one; custom work and provider charges are not included.
+
 ## Boundaries
 
 - Storefront: `ws-landing-page`, Wieman Systems Vercel team.
@@ -69,8 +73,31 @@ Stripe Price or replace a delivered release in place.
 
 ## Purchase and access
 
+### Itemized assisted rollout
+
+1. With new sales paused, apply the additive `db/commerce.sql` migration first.
+   `stripe_line_items` is a nullable, validated JSONB snapshot. Do not backfill a
+   split onto old orders: NULL means the original single combined price and amount.
+2. Keep `OS_STRIPE_PRICE_SELF_SERVE` pointing to the $799 one-time software Price.
+   Create a separate one-time $1,700 setup/support Price and configure
+   `OS_STRIPE_PRICE_ASSISTANCE`. Use mode-matching USD/exclusive-tax Prices.
+   The existing `OS_STRIPE_PRICE_ASSISTED` $2,499 Price is not used for new sales;
+   do not edit/delete it or rebind existing orders. Existing order reconciliation
+   needs the saved Price IDs, not this legacy environment variable.
+3. Product tax codes belong to the separate Stripe Products: downloaded business
+   software `txcd_10202003`; labor-only technical support `txcd_20060017` fits
+   configuring/testing/troubleshooting. Confirm the actual delivery matches those
+   descriptions; itemization does not establish universal tax exemption.
+4. Deploy the matching storefront offer and test both new two-line assisted checkout
+   and old one-line order payment/download/refund. Validate every component ID,
+   amount, currency, quantity, mode, and tax behavior; extra/missing/duplicate lines
+   must fail. The database settlement must match the exact saved component array.
+5. Rollback can leave the additive column in place, but old storefront code cannot
+   fulfill new itemized orders. Keep the itemization-capable backend available once
+   any such order exists; use the sales-pause flag for containment.
+
 The checkout sets an HttpOnly, SameSite=Lax capability cookie. A Stripe session ID
-alone never grants a license. Payment state, currency, line item, captured charge,
+alone never grants a license. Payment state, currency, exact line items, captured charge,
 tax, refund and dispute state are checked against the original server-side order.
 Fulfillment is atomic and repeated or delayed events cannot duplicate the license
 or restore revoked access. Download requests recheck paid state with Stripe.

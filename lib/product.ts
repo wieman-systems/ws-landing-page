@@ -6,7 +6,7 @@ export const TRIAL_URL = "https://try.wiemansystems.com";
 // Public pricing, purchase review, and checkout consume this same versioned
 // offer. This module must stay browser-safe: no credentials or Stripe IDs.
 export const WIEMAN_OS_OFFER = {
-  version: "2026-09-07",
+  version: "2026-09-08-itemized",
   currency: "usd",
   paymentMode: "payment",
   tiers: [
@@ -15,6 +15,7 @@ export const WIEMAN_OS_OFFER = {
       name: "Self-serve",
       tagline: "Your console. Your accounts. Your pace.",
       amountCents: 79900,
+      lineItems: [{ id: 'software', amountCents: 79900 }],
       featured: false,
       features: [
         "One private console per business, in your hosting accounts",
@@ -30,6 +31,7 @@ export const WIEMAN_OS_OFFER = {
       name: "Assisted setup",
       tagline: "The same product, with setup help.",
       amountCents: 249900,
+      lineItems: [{ id: 'software', amountCents: 79900 }, { id: 'assistance', amountCents: 170000 }],
       featured: true,
       features: [
         "Everything in Self-serve, included in this total price",

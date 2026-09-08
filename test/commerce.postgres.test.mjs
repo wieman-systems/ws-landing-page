@@ -87,6 +87,40 @@ test("real PostgreSQL commerce migration and authorization", { skip: !process.en
       await db.exec(sql);assert.equal(await scalar('select business_country from public.os_commerce_orders where id=$1',[legacy.order_id]),null);
       assert.equal(await scalar('select business_country from public.os_commerce_orders where id=$1',[snapshot.order_id]),'US');
     });
+    await t.test('itemized snapshot validates each saved component, is required for settlement and preserves legacy NULL', async () => {
+      const snapshot = await insert(); const id = snapshot.order_id;
+      const lines = [
+        { id: 'software', stripe_price_id: 'price_one', amount_cents: 79900, currency: 'usd' },
+        { id: 'assistance', stripe_price_id: 'price_assistance', amount_cents: 170000, currency: 'usd' },
+      ];
+      await query("update public.os_commerce_orders set tier_id='assisted',amount_cents=249900,amount_total_cents=249900,stripe_line_items=$2::jsonb where id=$1", [id, JSON.stringify(lines)]);
+      const current = { ...snapshot, amount_cents: 249900, stripe_line_items: lines };
+      for (const variant of ['missing', 'null', 'wrong-price', 'wrong-amount', 'extra']) {
+        const wrong = structuredClone(current);
+        if (variant === 'missing') delete wrong.stripe_line_items;
+        if (variant === 'null') wrong.stripe_line_items = null;
+        if (variant === 'wrong-price') wrong.stripe_line_items[1].stripe_price_id = 'price_other';
+        if (variant === 'wrong-amount') wrong.stripe_line_items[1].amount_cents--;
+        if (variant === 'extra') wrong.stripe_line_items.push(lines[1]);
+        await assert.rejects(settle(`evt_itembad${variant.replaceAll('-', '')}`, wrong), /snapshot mismatch/);
+      }
+      for (const value of [null, {}, [], [lines[0]], [...lines, lines[1]], [lines[0], { ...lines[1], stripe_price_id: 'price_one' }],
+        [lines[0], { ...lines[1], currency: 'eur' }], [lines[0], { ...lines[1], amount_cents: '170000' }],
+        [{ ...lines[0], amount_cents: 79900.5 }, { ...lines[1], amount_cents: 169999.5 }],
+        [lines[0], { ...lines[1], quantity: 1 }], [lines[0], { ...lines[1], id: 'software' }]]) {
+        await assert.rejects(query('update public.os_commerce_orders set stripe_line_items=$2::jsonb where id=$1', [id, JSON.stringify(value)]), /check constraint/);
+      }
+      await db.exec('set role service_role');
+      try {
+        const paid = await settle('evt_itemizedpaid', current); assert.equal(paid.order.status, 'paid'); assert.deepEqual(paid.order.stripe_line_items, lines);
+        const again = await settle('evt_itemizedpaid', current); assert.equal(again.order.license_id, paid.order.license_id);
+        assert.equal((await settle('evt_itemizedrefund', { ...current, status: 'refunded' })).order.status, 'refunded');
+        assert.equal((await settle('evt_itemizedlate', current)).order.status, 'refunded');
+      } finally { await db.exec('reset role'); }
+      const legacy = await insert(); await db.exec(sql);
+      assert.equal((await settle('evt_legacyunitemized', legacy)).order.stripe_line_items, null);
+      assert.deepEqual(await scalar('select stripe_line_items from public.os_commerce_orders where id=$1', [id]), lines);
+    });
     await t.test("session, payment and event identity cannot be rebound to another order", async () => {
       const a = await insert(); const b = await insert(); await settle("evt_owner", a);
       await assert.rejects(settle("evt_otherorder", { ...b, checkout_session_id: a.checkout_session_id }), /unique constraint/);

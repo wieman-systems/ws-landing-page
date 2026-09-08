@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
-export type Tier = { id: string; amountCents: number; currency: string; stripePriceId: string };
+export type PriceComponent = { id: 'software' | 'assistance'; stripe_price_id: string; amount_cents: number; currency: string };
+export type Tier = { id: string; amountCents: number; currency: string; stripePriceId: string; lineItems?: readonly PriceComponent[] };
 export type Offer = { version: string; tiers: readonly Tier[] };
 export type OrderStatus = "pending" | "paid" | "refunded" | "disputed";
 export type TaxMode = "none" | "automatic";
@@ -14,6 +15,7 @@ export type Order = {
   tax_mode?: TaxMode; amount_tax_cents?: number; amount_total_cents?: number | null;
   updates_until?: string | null;
   business_country?: 'US' | null;
+  stripe_line_items?: PriceComponent[] | null;
 };
 type Price = { id: string; active?: boolean; type: string; unit_amount: number; currency: string; livemode: boolean; tax_behavior?: string };
 type Charge = {
@@ -51,6 +53,7 @@ type Settlement = {
   stripe_price_id: string; offer_version: string; livemode: boolean;
   tax_mode: TaxMode; amount_tax_cents: number; amount_total_cents: number;
   business_country: 'US' | null;
+  stripe_line_items: PriceComponent[] | null;
 };
 export type CommerceStore = {
   create(order: Order): Promise<Order>;
@@ -98,6 +101,7 @@ function publicOrder(order: Order) {
   return {
     id: order.id, email: order.email, tierId: order.tier_id, offerVersion: order.offer_version,
     releaseVersion: order.release_version, amountCents: order.amount_cents, currency: order.currency,
+    lineItems: order.stripe_line_items?.map(item => ({ id: item.id, amountCents: item.amount_cents, currency: item.currency })) ?? null,
     taxMode: order.tax_mode ?? "none", taxCents: order.amount_tax_cents ?? 0,
     totalCents: order.amount_total_cents ?? ((order.tax_mode ?? "none") === "none" ? order.amount_cents : null),
     status: order.status, licenseId: order.status === "paid" ? order.license_id : null,
@@ -114,6 +118,20 @@ function checkoutUrl(url: string | null) {
 }
 function stripeId(id: unknown, prefix: string): asserts id is string {
   if (typeof id !== "string" || !new RegExp(`^${prefix}_[A-Za-z0-9_]{1,240}$`).test(id)) throw new CommerceError(400, "invalid_stripe_id");
+}
+
+function validComponents(items: readonly PriceComponent[], amount: number, currency: string, firstPrice: string) {
+  return Array.isArray(items) && items.length >= 1 && items.length <= 2 &&
+    items.every((item, index) => item && item.id === (index === 0 ? 'software' : 'assistance') && Object.keys(item).length === 4 && /^price_[A-Za-z0-9]+$/.test(item.stripe_price_id) &&
+      Number.isSafeInteger(item.amount_cents) && item.amount_cents >= 50 && item.currency === currency) &&
+    new Set(items.map(item => item.stripe_price_id)).size === items.length &&
+    items[0].stripe_price_id === firstPrice && items.reduce((sum, item) => sum + item.amount_cents, 0) === amount;
+}
+function orderComponents(order: Order): readonly PriceComponent[] {
+  // NULL denotes an issued legacy order, whose original combined price stays exact.
+  const items = order.stripe_line_items ?? [{ id: 'software' as const, stripe_price_id: order.stripe_price_id, amount_cents: order.amount_cents, currency: order.currency }];
+  if (!validComponents(items, order.amount_cents, order.currency, order.stripe_price_id)) throw new CommerceError(409, 'checkout_price_mismatch');
+  return items;
 }
 
 /** Raw bytes/string must reach this function before JSON parsing. Stripe uses HMAC-SHA256. */
@@ -148,6 +166,7 @@ export function createCommerce(options: {
   if (!offer.version || !offer.tiers.length || new Set(offer.tiers.map((t) => t.id)).size !== offer.tiers.length) throw new CommerceError(503, "invalid_offer_configuration");
   for (const tier of offer.tiers) {
     if (!tier.id || !Number.isSafeInteger(tier.amountCents) || tier.amountCents < 50 || !/^[a-z]{3}$/.test(tier.currency) || !/^price_[A-Za-z0-9]+$/.test(tier.stripePriceId)) throw new CommerceError(503, "invalid_offer_configuration");
+    if (tier.lineItems && !validComponents(tier.lineItems, tier.amountCents, tier.currency, tier.stripePriceId)) throw new CommerceError(503, 'invalid_offer_configuration');
   }
   const expires = () => new Date(now() + ORDER_COOKIE_MAX_AGE * 1000).toISOString();
   async function authenticate(cookie: string) {
@@ -189,11 +208,14 @@ export function createCommerce(options: {
       if ((current ?? legacy) !== 'US' || (current != null && legacy != null && current !== legacy)) throw new CommerceError(409, 'checkout_business_country_mismatch');
     }
     const items = await stripe.retrieveLineItems(session.id);
-    const item = items.data?.[0];
-    if (items.has_more !== false || items.data?.length !== 1 || item.quantity !== 1 || item.amount_subtotal !== order.amount_cents ||
-      item.currency !== order.currency || item.price?.id !== order.stripe_price_id || item.price.unit_amount !== order.amount_cents ||
-      item.price.currency !== order.currency || item.price.type !== "one_time" || item.price.livemode !== livemode ||
-      ((order.tax_mode ?? "none") === "automatic" && item.price.tax_behavior !== "exclusive")) throw new CommerceError(409, "checkout_price_mismatch");
+    const expected = orderComponents(order);
+    if (items.has_more !== false || !Array.isArray(items.data) || items.data.length !== expected.length ||
+      new Set(items.data.map(item => item.price?.id)).size !== expected.length || expected.some(component => {
+        const item = items.data.find(item => item.price?.id === component.stripe_price_id);
+        return !item || item.quantity !== 1 || item.amount_subtotal !== component.amount_cents || item.currency !== component.currency ||
+          item.price.unit_amount !== component.amount_cents || item.price.currency !== component.currency || item.price.type !== 'one_time' ||
+          item.price.livemode !== livemode || ((order.tax_mode ?? 'none') === 'automatic' && item.price.tax_behavior !== 'exclusive');
+      })) throw new CommerceError(409, "checkout_price_mismatch");
     const gross = session.amount_total;
     const pi = session.payment_intent;
     if (!pi || typeof pi === "string" || pi.status !== "succeeded" || pi.livemode !== livemode || pi.amount !== gross ||
@@ -210,6 +232,7 @@ export function createCommerce(options: {
       offer_version: order.offer_version, livemode,
       tax_mode: order.tax_mode ?? "none", amount_tax_cents: session.total_details?.amount_tax ?? 0, amount_total_cents: gross,
       business_country: order.business_country ?? null,
+      stripe_line_items: order.stripe_line_items ?? null,
     });
   }
   async function ensureSession(order: Order) {
@@ -222,7 +245,6 @@ export function createCommerce(options: {
       // The durable order snapshot keeps retry parameters stable across offer changes.
       const params = new URLSearchParams({
         mode: "payment", "payment_method_types[0]": "card", "adaptive_pricing[enabled]": "false",
-        "line_items[0][price]": order.stripe_price_id, "line_items[0][quantity]": "1",
         customer_email: order.email, client_reference_id: order.id,
         success_url: `${site.origin}/wieman-os/onboarding?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${site.origin}/wieman-os/buy?canceled=1`,
@@ -237,6 +259,10 @@ export function createCommerce(options: {
           'shipping_address_collection[allowed_countries][0]': 'US',
           'custom_text[shipping_address][message]': 'US business location for this digital license. Nothing is shipped.',
         } : {}),
+      });
+      orderComponents(order).forEach((item, index) => {
+        params.set(`line_items[${index}][price]`, item.stripe_price_id);
+        params.set(`line_items[${index}][quantity]`, '1');
       });
       session = await stripe.createSession(params, `os-checkout-${order.id}`);
     }
@@ -290,9 +316,12 @@ export function createCommerce(options: {
       }
       if (!order) {
         // Check a price before recording an order or presenting any payment page.
-        const price = await stripe.retrievePrice(tier.stripePriceId);
-        if (price.id !== tier.stripePriceId || !price.active || price.type !== "one_time" || price.unit_amount !== tier.amountCents || price.currency !== tier.currency || price.livemode !== livemode ||
-          (taxMode === "automatic" && price.tax_behavior !== "exclusive")) throw new CommerceError(503, "stripe_price_configuration_mismatch");
+        const components = tier.lineItems ?? [{ id: 'software' as const, stripe_price_id: tier.stripePriceId, amount_cents: tier.amountCents, currency: tier.currency }];
+        await Promise.all(components.map(async component => {
+          const price = await stripe.retrievePrice(component.stripe_price_id);
+          if (!price || price.id !== component.stripe_price_id || !price.active || price.type !== "one_time" || price.unit_amount !== component.amount_cents || price.currency !== component.currency || price.livemode !== livemode ||
+            (taxMode === "automatic" && price.tax_behavior !== "exclusive")) throw new CommerceError(503, "stripe_price_configuration_mismatch");
+        }));
         const value = secret(); const id = randomUUID(); const timestamp = new Date(now()).toISOString();
         cookie = `${id}.${value}`;
         order = await store.create({
@@ -303,6 +332,7 @@ export function createCommerce(options: {
           created_at: timestamp, updated_at: timestamp, terms_accepted_at: timestamp, progress: [],
           tax_mode: taxMode, amount_tax_cents: 0, amount_total_cents: taxMode === "none" ? tier.amountCents : null,
           business_country: options.businessCountry ?? null,
+          stripe_line_items: tier.lineItems ? components.map(item => ({ ...item })) : null,
         });
       }
       try {
@@ -397,7 +427,7 @@ export function createStripeClient(options: { secretKey: string; fetch?: typeof 
     createSession: (params, key) => request<Session>("checkout/sessions", params, key),
     expireSession: (id) => { stripeId(id, "cs"); return request<Session>(`checkout/sessions/${id}/expire`, new URLSearchParams(), `os-expire-${id}`); },
     retrieveSession: (id) => { stripeId(id, "cs"); return request<Session>(`checkout/sessions/${id}?expand%5B%5D=payment_intent.latest_charge`); },
-    retrieveLineItems: (id) => { stripeId(id, "cs"); return request<LineItems>(`checkout/sessions/${id}/line_items?limit=2`); },
+    retrieveLineItems: (id) => { stripeId(id, "cs"); return request<LineItems>(`checkout/sessions/${id}/line_items?limit=3`); },
     retrieveCharge: (id) => { stripeId(id, "ch"); return request<Charge>(`charges/${id}`); },
     retrievePrice: (id) => { stripeId(id, "price"); return request<Price>(`prices/${id}`); },
   };

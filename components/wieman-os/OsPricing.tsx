@@ -7,6 +7,7 @@ import ScrambleText from "../ScrambleText";
 import BlueprintGrid from "../BlueprintGrid";
 import MagneticLink from "../MagneticLink";
 import { WIEMAN_OS_TIERS, formatUsd } from "@/lib/product";
+import OfferBreakdown from "../purchase/OfferBreakdown";
 
 const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
@@ -141,7 +142,8 @@ export default function OsPricing({ trialUrl }: OsPricingProps) {
                   margin: "10px 0 26px",
                 }}
               >
-                No required Wieman subscription. Provider costs are extra.
+                <OfferBreakdown items={t.lineItems} />.<br />
+                No required Wieman subscription. Provider costs and applicable tax are extra.
               </p>
               <ul style={{ listStyle: "none", margin: "0 0 30px", padding: 0, flex: 1 }}>
                 {t.features.map((f) => (

@@ -9,6 +9,14 @@ const offer = { version: "test-v1", tiers: [
   { id: "self-serve", amountCents: 79900, currency: "usd", stripePriceId: "price_selfserve" },
   { id: "assisted", amountCents: 249900, currency: "usd", stripePriceId: "price_assisted" },
 ] };
+const assistedComponents = [
+  { id: 'software', stripe_price_id: 'price_selfserve', amount_cents: 79900, currency: 'usd' },
+  { id: 'assistance', stripe_price_id: 'price_assistance', amount_cents: 170000, currency: 'usd' },
+];
+const itemizedOffer = { version: 'test-v2-itemized', tiers: [
+  { ...offer.tiers[0], lineItems: [assistedComponents[0]] },
+  { ...offer.tiers[1], stripePriceId: 'price_selfserve', lineItems: assistedComponents },
+] };
 const clone = (value) => structuredClone(value);
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const code = (expected) => (error) => error instanceof CommerceError && error.code === expected;
@@ -23,6 +31,7 @@ function fixture(options = {}) {
   const calls = { createSession: 0, newSessions: 0, retrieveSession: 0, settle: 0 };
   const failures = { create: false, attach: false, settle: false, stripe: false };
   const prices = new Map(offer.tiers.map((tier) => [tier.stripePriceId, { id: tier.stripePriceId, unit_amount: tier.amountCents, currency: tier.currency, livemode: false, active: true, type: "one_time", tax_behavior: "exclusive" }]));
+  prices.set('price_assistance', { ...prices.get('price_selfserve'), id: 'price_assistance', unit_amount: 170000 });
   const store = {
     async create(order) { if (failures.create) throw new CommerceError(503, "commerce_database_failed"); orders.set(order.id, clone(order)); return clone(order); },
     async get(id) { return clone(orders.get(id) ?? null); },
@@ -74,10 +83,16 @@ function fixture(options = {}) {
       assert.equal(params.get('shipping_options[0][shipping_rate]'),null);
       assert.equal(params.get("success_url"), "https://example.test/wieman-os/onboarding?session_id={CHECKOUT_SESSION_ID}");
       assert.ok(orders.has(params.get("client_reference_id")), "Order must be durable before Stripe checkout");
-      const price = prices.get(params.get("line_items[0][price]"));
+      calls.lastParams = new URLSearchParams(params);
+      const components = [];
+      for (let index = 0; params.has(`line_items[${index}][price]`); index++) {
+        assert.equal(params.get(`line_items[${index}][quantity]`), '1');
+        components.push(prices.get(params.get(`line_items[${index}][price]`)));
+      }
+      const price = components[0]; const subtotal = components.reduce((sum, item) => sum + item.unit_amount, 0);
       const id = `cs_test_${++calls.newSessions}`;
       const session = { id, url: `https://checkout.stripe.com/c/pay/${id}`, mode: "payment", status: "open", payment_status: "unpaid", livemode: false,
-        amount_subtotal: price.unit_amount, amount_total: price.unit_amount, currency: price.currency, customer_email: params.get("customer_email"),
+        amount_subtotal: subtotal, amount_total: subtotal, currency: price.currency, customer_email: params.get("customer_email"),
         client_reference_id: params.get("client_reference_id"), metadata: { app: params.get("metadata[app]"), order_id: params.get("metadata[order_id]"),
           tier_id: params.get("metadata[tier_id]"), offer_version: params.get("metadata[offer_version]") }, payment_intent: null,
         total_details: { amount_discount: 0, amount_tax: 0, amount_shipping: 0 },
@@ -85,14 +100,14 @@ function fixture(options = {}) {
         shipping_address_collection: restricted ? {allowed_countries:['US']} : null,
       };
       sessions.set(id, session); keys.set(key, id);
-      items.set(id, { has_more: false, data: [{ quantity: 1, amount_subtotal: price.unit_amount, currency: price.currency, price: clone(price) }] });
+      items.set(id, { has_more: false, data: components.map(price => ({ quantity: 1, amount_subtotal: price.unit_amount, currency: price.currency, price: clone(price) })) });
       return clone(session);
     },
     async retrieveSession(id) { calls.retrieveSession++; if (failures.stripe) throw new CommerceError(503, "stripe_temporarily_unavailable"); return clone(sessions.get(id)); },
     async retrieveLineItems(id) { return clone(items.get(id)); },
     async retrieveCharge(id) { return clone(charges.get(id)); },
   };
-  const service = createCommerce({ offer, siteUrl: "https://example.test", stripe, store, webhookSecret: SIGNING_SECRET, livemode: false, releaseVersion: "release-123", now: () => currentTime, taxMode: options.taxMode, businessCountry:options.businessCountry });
+  const service = createCommerce({ offer: options.offer ?? offer, siteUrl: "https://example.test", stripe, store, webhookSecret: SIGNING_SECRET, livemode: false, releaseVersion: "release-123", now: () => currentTime, taxMode: options.taxMode, businessCountry:options.businessCountry });
   const checkout = (input = {}) => service.createCheckout({ tierId: "self-serve", email: "buyer@example.test", acceptedTerms: true, ...input });
   function pay(result) {
     const order = orders.get(result.orderId); const session = sessions.get(order.checkout_session_id);
@@ -120,6 +135,101 @@ test("checkout uses one server-side price and persists only a 256-bit capability
   assert.ok(!JSON.stringify(order).includes(token)); assert.equal(order.email, "buyer@example.test");
   assert.equal(order.amount_cents, 79900); assert.equal(order.release_version, "release-123");
   assert.equal((await f.service.readOrder(result.orderCookie)).canDownload, false);
+});
+
+test('itemized assisted checkout freezes two verified prices, totals exactly $2499 and supports refund revocation', async () => {
+  const f = fixture({ offer: itemizedOffer, taxMode: 'automatic' });
+  const result = await f.checkout({ tierId: 'assisted' }); const order = f.orders.get(result.orderId);
+  assert.equal(order.amount_cents, 249900); assert.equal(order.stripe_price_id, 'price_selfserve');
+  assert.deepEqual(order.stripe_line_items, assistedComponents);
+  assert.equal(f.calls.lastParams.get('line_items[0][price]'), 'price_selfserve');
+  assert.equal(f.calls.lastParams.get('line_items[1][price]'), 'price_assistance');
+  assert.equal(f.calls.lastParams.get('line_items[2][price]'), null);
+  const { session, charge } = f.pay(result);
+  // Provider ordering is not significant; the exact unique set is.
+  f.items.get(session.id).data.reverse();
+  assert.equal((await f.webhook(session)).status, 'paid');
+  const visible = await f.service.readOrder(result.orderCookie);
+  assert.deepEqual(visible.lineItems, [{ id: 'software', amountCents: 79900, currency: 'usd' }, { id: 'assistance', amountCents: 170000, currency: 'usd' }]);
+  assert.doesNotMatch(JSON.stringify(visible), /price_selfserve|price_assistance/);
+  assert.ok((await f.service.authorizeDownload(result.orderCookie)).licenseId);
+  charge.amount_refunded = charge.amount;
+  assert.equal((await f.chargeEvent(charge)).status, 'refunded');
+  await assert.rejects(f.service.authorizeDownload(result.orderCookie), code('paid_order_required'));
+});
+
+test('new itemized DIY remains exactly one $799 line', async () => {
+  const f = fixture({ offer: itemizedOffer }); const result = await f.checkout();
+  assert.deepEqual(f.orders.get(result.orderId).stripe_line_items, [assistedComponents[0]]);
+  assert.equal(f.calls.lastParams.get('line_items[1][price]'), null);
+  assert.equal((await f.webhook(f.pay(result).session)).status, 'paid');
+});
+
+test('each assisted component must match the configured active one-time mode/currency/net price before order creation', async () => {
+  for (const [field, value] of [['id', 'price_other'], ['active', false], ['type', 'recurring'], ['unit_amount', 169999], ['currency', 'eur'], ['livemode', true], ['tax_behavior', 'inclusive']]) {
+    const f = fixture({ offer: itemizedOffer, taxMode: 'automatic' }); f.prices.get('price_assistance')[field] = value;
+    await assert.rejects(f.checkout({ tierId: 'assisted' }), code('stripe_price_configuration_mismatch'));
+    assert.equal(f.orders.size, 0); assert.equal(f.calls.createSession, 0);
+  }
+});
+
+test('itemized fulfillment rejects missing/extra/duplicate/replaced prices, altered quantities and every component amount attribute', async () => {
+  for (const variant of ['missing', 'extra', 'duplicate', 'replacement', 'quantity', 'subtotal', 'currency', 'price-amount', 'price-currency', 'price-mode', 'recurring', 'tax-behavior', 'more', 'balanced-wrong-amounts']) {
+    const f = fixture({ offer: itemizedOffer, taxMode: 'automatic' }); const result = await f.checkout({ tierId: 'assisted' });
+    const { session } = f.pay(result); const list = f.items.get(session.id); const item = list.data[1];
+    if (variant === 'missing') list.data.pop();
+    if (variant === 'extra') list.data.push(clone(item));
+    if (variant === 'duplicate') list.data[1] = clone(list.data[0]);
+    if (variant === 'replacement') item.price.id = 'price_unapproved';
+    if (variant === 'quantity') item.quantity = 2;
+    if (variant === 'subtotal') item.amount_subtotal--;
+    if (variant === 'currency') item.currency = 'eur';
+    if (variant === 'price-amount') item.price.unit_amount--;
+    if (variant === 'price-currency') item.price.currency = 'eur';
+    if (variant === 'price-mode') item.price.livemode = true;
+    if (variant === 'recurring') item.price.type = 'recurring';
+    if (variant === 'tax-behavior') item.price.tax_behavior = 'inclusive';
+    if (variant === 'more') list.has_more = true;
+    if (variant === 'balanced-wrong-amounts') { item.price.unit_amount--; item.amount_subtotal--; list.data[0].price.unit_amount++; list.data[0].amount_subtotal++; }
+    await assert.rejects(f.webhook(session), code('checkout_price_mismatch'));
+    assert.equal(f.calls.settle, 0); assert.equal(f.orders.get(result.orderId).license_id, null);
+  }
+});
+
+test('legacy combined assisted orders reconcile and revoke against their original single price after itemized rollout', async () => {
+  const f = fixture(); const result = await f.checkout({ tierId: 'assisted' }); const { session, charge } = f.pay(result);
+  assert.equal(f.orders.get(result.orderId).stripe_line_items, null);
+  const current = createCommerce({ offer: itemizedOffer, siteUrl: 'https://example.test', stripe: f.stripe, store: f.store, webhookSecret: SIGNING_SECRET, livemode: false, now: () => NOW });
+  const paid = await current.readOrder(result.orderCookie, { sessionId: session.id });
+  assert.equal(paid.status, 'paid'); assert.equal(paid.amountCents, 249900); assert.equal(paid.lineItems, null);
+  assert.ok((await current.authorizeDownload(result.orderCookie)).licenseId);
+  charge.amount_refunded = charge.amount;
+  await assert.rejects(current.authorizeDownload(result.orderCookie), code('paid_order_required'));
+});
+
+test('itemized retry keeps the original durable parameters when the catalog changes', async () => {
+  const f = fixture({ offer: itemizedOffer }); f.failures.stripe = true; let cookie;
+  await assert.rejects(f.checkout({ tierId: 'assisted' }), error => { cookie = error.orderCookie; return error.code === 'stripe_temporarily_unavailable'; });
+  f.failures.stripe = false;
+  const changed = clone(itemizedOffer); changed.tiers[1].lineItems[1].stripe_price_id = 'price_newassistance';
+  const current = createCommerce({ offer: changed, siteUrl: 'https://example.test', stripe: f.stripe, store: f.store, webhookSecret: SIGNING_SECRET, livemode: false, now: () => NOW });
+  const result = await current.createCheckout({ tierId: 'assisted', email: 'buyer@example.test', acceptedTerms: true, orderCookie: cookie });
+  assert.equal(result.orderCookie, cookie); assert.equal(f.calls.lastParams.get('line_items[1][price]'), 'price_assistance');
+});
+
+test('invalid component configurations cannot create a commerce runtime', () => {
+  for (const variant of ['empty', 'extra', 'duplicate', 'sum', 'currency', 'first', 'fraction', 'unknown-key']) {
+    const invalid = clone(itemizedOffer); const items = invalid.tiers[1].lineItems;
+    if (variant === 'empty') items.length = 0;
+    if (variant === 'extra') items.push(clone(items[1]));
+    if (variant === 'duplicate') items[1].stripe_price_id = items[0].stripe_price_id;
+    if (variant === 'sum') items[1].amount_cents--;
+    if (variant === 'currency') items[1].currency = 'eur';
+    if (variant === 'first') invalid.tiers[1].stripePriceId = 'price_wrong';
+    if (variant === 'fraction') { items[0].amount_cents += .5; items[1].amount_cents -= .5; }
+    if (variant === 'unknown-key') items[1].quantity = 2;
+    assert.throws(() => fixture({ offer: invalid }), code('invalid_offer_configuration'));
+  }
 });
 
 test("terms, email, unknown tier and provider price mismatch fail before Checkout", async () => {
@@ -387,7 +497,7 @@ test("Stripe adapter uses auth, no-store, safe endpoint, line-item limit, idempo
   const requests = [];
   const stripe = createStripeClient({ secretKey: "sk_test_mock_only", fetch: async (url, init) => { requests.push({ url, init }); return new Response(JSON.stringify({ id: "cs_test_1" }), { status: 200 }); } });
   await stripe.createSession(new URLSearchParams({ mode: "payment" }), "unique-order"); await stripe.retrieveLineItems("cs_test_1");
-  assert.equal(requests[0].init.headers["Idempotency-Key"], "unique-order"); assert.equal(requests[0].init.cache, "no-store"); assert.ok(requests[1].url.endsWith("/line_items?limit=2"));
+  assert.equal(requests[0].init.headers["Idempotency-Key"], "unique-order"); assert.equal(requests[0].init.cache, "no-store"); assert.ok(requests[1].url.endsWith("/line_items?limit=3"));
   assert.throws(() => stripe.retrieveCharge("../customers"), code("invalid_stripe_id"));
   const bad = createStripeClient({ secretKey: "sk_test_mock_only", fetch: async () => new Response("PRIVATE PROVIDER ERROR", { status: 500 }) });
   await assert.rejects(bad.retrievePrice("price_test"), (error) => error.code === "stripe_request_failed" && !error.message.includes("PRIVATE"));

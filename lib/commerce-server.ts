@@ -18,13 +18,13 @@ export function commerceSettings() {
   const releaseVersion = process.env.OS_RELEASE_VERSION || '';
   const backendConfigured = Boolean(
     key && process.env.OS_STRIPE_WEBHOOK_SECRET && process.env.OS_COMMERCE_URL &&
-    process.env.OS_COMMERCE_SECRET_KEY && process.env.OS_STRIPE_PRICE_SELF_SERVE &&
-    process.env.OS_STRIPE_PRICE_ASSISTED
+    process.env.OS_COMMERCE_SECRET_KEY
   );
   const recoveryConfigured = Boolean(process.env.RESEND_API_KEY && process.env.OS_RECOVERY_FROM);
-  const configured = backendConfigured && recoveryConfigured && process.env.OS_COMMERCE_ENABLED === '1' &&
+  const configured = Boolean(backendConfigured && recoveryConfigured && process.env.OS_COMMERCE_ENABLED === '1' &&
     process.env.OS_RELEASE_VERIFIED === '1' && validReleaseVersion(releaseVersion) && ['none','automatic'].includes(taxMode) &&
-    (mode==='live'||(process.env.OS_TEST_ACCESS_TOKEN||'').length>=32);
+    process.env.OS_STRIPE_PRICE_SELF_SERVE && process.env.OS_STRIPE_PRICE_ASSISTANCE &&
+    (mode==='live'||(process.env.OS_TEST_ACCESS_TOKEN||'').length>=32));
   return { siteUrl, mode, key, taxMode, releaseVersion, backendConfigured, recoveryConfigured, configured };
 }
 function databaseSettings() {
@@ -44,7 +44,15 @@ export function commerceRuntime() {
   if (url.origin !== s.siteUrl || (url.protocol !== 'https:' && !(s.mode === 'test' && ['localhost','127.0.0.1'].includes(url.hostname)))) throw new CommerceError(503, 'site_config', 'Checkout is temporarily unavailable.');
   const db=databaseSettings();
   return createCommerce({
-    offer: { version: WIEMAN_OS_OFFER.version, tiers: WIEMAN_OS_OFFER.tiers.map(t => ({id:t.id,amountCents:t.amountCents,currency:WIEMAN_OS_OFFER.currency,stripePriceId:(t.id==='self-serve'?process.env.OS_STRIPE_PRICE_SELF_SERVE:process.env.OS_STRIPE_PRICE_ASSISTED)!})) },
+    offer: { version: WIEMAN_OS_OFFER.version, tiers: WIEMAN_OS_OFFER.tiers.map(t => ({
+      id:t.id, amountCents:t.amountCents, currency:WIEMAN_OS_OFFER.currency,
+      // Catalog configuration is needed for new sales only. Legacy order access
+      // uses its own durable prices, even while catalog settings are being changed.
+      stripePriceId:process.env.OS_STRIPE_PRICE_SELF_SERVE || 'price_unconfiguredsoftware',
+      lineItems:t.lineItems.map(item => ({ id:item.id, amount_cents:item.amountCents, currency:WIEMAN_OS_OFFER.currency,
+        stripe_price_id:(item.id==='software'?process.env.OS_STRIPE_PRICE_SELF_SERVE:process.env.OS_STRIPE_PRICE_ASSISTANCE) || `price_unconfigured${item.id}`,
+      })),
+    })) },
     siteUrl:s.siteUrl, livemode:s.mode==='live', releaseVersion:s.releaseVersion||undefined, taxMode:s.taxMode as 'none'|'automatic', businessCountry:'US',
     webhookSecret:process.env.OS_STRIPE_WEBHOOK_SECRET!,
     stripe:createStripeClient({secretKey:s.key}),

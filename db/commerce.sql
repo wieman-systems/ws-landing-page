@@ -43,6 +43,33 @@ update public.os_commerce_orders set updates_until = fulfilled_at + interval '1 
 -- server snapshots US; a later rollout must never retroactively invalidate purchases.
 alter table public.os_commerce_orders add column if not exists business_country text check (business_country is null or business_country = 'US');
 
+-- Freeze exact component prices for new itemized orders. NULL preserves the
+-- original one-line price/amount of every previously issued order, without backfill.
+create or replace function public.os_commerce_valid_line_items(items jsonb, total integer, money text, first_price text)
+returns boolean language plpgsql immutable set search_path = pg_catalog, public as $$
+declare item jsonb; amount numeric; item_total numeric := 0; seen text[] := '{}';
+begin
+  if items is null then return true; end if;
+  if jsonb_typeof(items) is distinct from 'array' then return false; end if;
+  if jsonb_array_length(items) not between 1 and 2 or items->0->>'stripe_price_id' is distinct from first_price then return false; end if;
+  for item in select value from jsonb_array_elements(items) loop
+    if jsonb_typeof(item) is distinct from 'object' then return false; end if;
+    if (select count(*) from jsonb_object_keys(item)) <> 4 or not (item ?& array['id','stripe_price_id','amount_cents','currency'])
+      or item->>'id' is distinct from (case when cardinality(seen) = 0 then 'software' else 'assistance' end)
+      or jsonb_typeof(item->'stripe_price_id') is distinct from 'string' or coalesce(item->>'stripe_price_id','') !~ '^price_[A-Za-z0-9]+$'
+      or jsonb_typeof(item->'amount_cents') is distinct from 'number' or item->>'currency' is distinct from money
+      or item->>'stripe_price_id' = any(seen) then return false; end if;
+    amount := (item->>'amount_cents')::numeric;
+    if amount < 50 or amount <> trunc(amount) or amount > 2147483647 then return false; end if;
+    item_total := item_total + amount;
+    seen := array_append(seen, item->>'stripe_price_id');
+  end loop;
+  return item_total = total;
+end;
+$$;
+alter table public.os_commerce_orders add column if not exists stripe_line_items jsonb
+  check (public.os_commerce_valid_line_items(stripe_line_items, amount_cents, currency, stripe_price_id));
+
 create table if not exists public.os_commerce_events (
   event_id text primary key,
   order_id uuid not null references public.os_commerce_orders(id),
@@ -116,6 +143,7 @@ begin
   if (p_snapshot->>'amount_cents')::integer is distinct from o.amount_cents
     or p_snapshot->>'currency' is distinct from o.currency
     or p_snapshot->>'stripe_price_id' is distinct from o.stripe_price_id
+    or nullif(p_snapshot->'stripe_line_items', 'null'::jsonb) is distinct from o.stripe_line_items
     or p_snapshot->>'offer_version' is distinct from o.offer_version
     or (p_snapshot->>'livemode')::boolean is distinct from o.livemode
     or incoming_tax_mode is distinct from o.tax_mode
@@ -251,6 +279,7 @@ end;
 $$;
 
 revoke all on function public.os_commerce_attach_session(uuid, text) from public, anon, authenticated;
+revoke all on function public.os_commerce_valid_line_items(jsonb, integer, text, text) from public, anon, authenticated;
 revoke all on function public.os_commerce_settle(text, jsonb) from public, anon, authenticated;
 revoke all on function public.os_commerce_progress(uuid, text[]) from public, anon, authenticated;
 revoke all on function public.os_commerce_issue_recovery(text, text, timestamptz, boolean) from public, anon, authenticated;
@@ -258,6 +287,7 @@ revoke all on function public.os_commerce_consume_recovery(uuid, text, text, tim
 revoke all on function public.os_commerce_prepare_notification(uuid, boolean, jsonb) from public, anon, authenticated;
 revoke all on function public.os_commerce_mark_notification_sent(uuid, text) from public, anon, authenticated;
 grant execute on function public.os_commerce_attach_session(uuid, text) to service_role;
+grant execute on function public.os_commerce_valid_line_items(jsonb, integer, text, text) to service_role;
 grant execute on function public.os_commerce_settle(text, jsonb) to service_role;
 grant execute on function public.os_commerce_progress(uuid, text[]) to service_role;
 grant execute on function public.os_commerce_issue_recovery(text, text, timestamptz, boolean) to service_role;

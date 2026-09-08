@@ -31,6 +31,18 @@ test('duplicate/concurrent delivery uses one provider idempotency key and saved 
   await Promise.all([f.run(),f.run()]);assert.equal(f.accepted.size,1);const count=f.calls.length;await f.run();assert.equal(f.calls.length,count);
   assert.equal(new Set(f.calls.map(call=>call.init.body)).size,1);assert.equal(new Set(f.calls.map(call=>call.init.headers['Idempotency-Key'])).size,1);
 });
+test('welcome itemizes only an actually itemized saved order, never inventing a split for historical bundles', () => {
+  const f = fixture(); const legacy = purchaseEmail(f.order, f.options.siteUrl, f.options.from);
+  assert.doesNotMatch(legacy.text, /Software license:|Optional assisted setup\/support:/);
+  f.order.stripe_line_items = [
+    { id: 'software', stripe_price_id: 'price_software', amount_cents: 79900, currency: 'usd' },
+    { id: 'assistance', stripe_price_id: 'price_assistance', amount_cents: 170000, currency: 'usd' },
+  ];
+  const itemized = purchaseEmail(f.order, f.options.siteUrl, f.options.from);
+  assert.match(itemized.text, /Software license: USD 799.00/);
+  assert.match(itemized.text, /Optional assisted setup\/support: USD 1700.00/);
+  assert.doesNotMatch(itemized.text, /price_software|price_assistance/);
+});
 test('durable outbox failure never sends; provider failure and uncertain acceptance retry without another message',async()=>{
   const f=fixture();f.failures.prepare=true;await assert.rejects(f.run());assert.equal(f.calls.length,0);f.failures.prepare=false;
   f.failures.network=true;await assert.rejects(f.run(),hasCode('notification_provider_unavailable'));assert.equal(f.outbox.sent_at,null);f.failures.network=false;

@@ -33,7 +33,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 
 function fixture(t) {
   const env = { OS_SITE_URL: 'https://store.example', OS_STRIPE_MODE: 'test', OS_STRIPE_SECRET_KEY: 'sk_test_adapter_only', OS_STRIPE_WEBHOOK_SECRET: 'whsec_adapter_only',
-    OS_COMMERCE_URL: 'https://store-db.supabase.co', OS_COMMERCE_SECRET_KEY: 'service-key-adapter-only', OS_STRIPE_PRICE_SELF_SERVE: 'price_selfserve', OS_STRIPE_PRICE_ASSISTED: 'price_assisted',
+    OS_COMMERCE_URL: 'https://store-db.supabase.co', OS_COMMERCE_SECRET_KEY: 'service-key-adapter-only', OS_STRIPE_PRICE_SELF_SERVE: 'price_selfserve', OS_STRIPE_PRICE_ASSISTANCE: 'price_assistance',
     OS_COMMERCE_ENABLED: '1', OS_RELEASE_VERIFIED: '1', OS_RELEASE_VERSION: 'release-v1', OS_RECOVERY_FROM: 'Wieman Systems <support@example.com>', RESEND_API_KEY: 're_adapter_only', OS_TAX_MODE: 'none', OS_TEST_ACCESS_TOKEN: 'test-only-capability-'.repeat(3) };
   const prior = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]])); Object.assign(process.env, env);
   const oldFetch = globalThis.fetch; const oldError = console.error; const logs = []; const calls = []; const orders = new Map(); const sessions = new Map(); const charges = new Map(); const notifications = new Map();
@@ -50,7 +50,7 @@ function fixture(t) {
     if (url.pathname.endsWith('/rpc/os_commerce_rate_limit')) return json(true);
     if (url.hostname === 'api.resend.com') { if (controls.mailThrow) throw new Error('Sensitive mail error'); return json({id:'mail_adapter'}, controls.mailStatus); }
     if (url.pathname.startsWith('/v1/prices/')) {
-      const id = url.pathname.split('/').at(-1); return json({ id, active: true, type: 'one_time', unit_amount: id === 'price_selfserve' ? 79900 : 249900, currency: 'usd', livemode: false, tax_behavior: 'exclusive' });
+      const id = url.pathname.split('/').at(-1); return json({ id, active: true, type: 'one_time', unit_amount: id === 'price_selfserve' ? 79900 : id === 'price_assistance' ? 170000 : 249900, currency: 'usd', livemode: false, tax_behavior: 'exclusive' });
     }
     if (url.pathname === '/rest/v1/os_commerce_orders') {
       if (init.method === 'POST') { const order = JSON.parse(init.body); orders.set(order.id, order); return json([order]); }
@@ -79,16 +79,21 @@ function fixture(t) {
       if (order) order.recovery_hash = body.p_hash; return json(order ?? null);
     }
     if (url.pathname === '/v1/checkout/sessions' && init.method === 'POST') {
-      const params = init.body; const id = `cs_test_${sessions.size + 1}`; const price = params.get('line_items[0][price]'); const amount = price === 'price_selfserve' ? 79900 : 249900;
+      const params = init.body; const id = `cs_test_${sessions.size + 1}`;
+      const prices = [params.get('line_items[0][price]'), params.get('line_items[1][price]')].filter(Boolean);
+      const amount = prices.reduce((sum, price) => sum + (price === 'price_selfserve' ? 79900 : price === 'price_assistance' ? 170000 : 249900), 0);
       const session = { id, url: `https://checkout.stripe.com/c/pay/${id}`, mode: 'payment', status: 'open', payment_status: 'unpaid', livemode: false,
         amount_subtotal: amount, amount_total: amount, currency: 'usd', client_reference_id: params.get('client_reference_id'), customer_email: params.get('customer_email'),
         metadata: { app: params.get('metadata[app]'), order_id: params.get('metadata[order_id]'), tier_id: params.get('metadata[tier_id]'), offer_version: params.get('metadata[offer_version]') },
-        total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 }, automatic_tax: { enabled: false, status: null }, payment_intent: null, price,
+        total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 }, automatic_tax: { enabled: false, status: null }, payment_intent: null, prices,
         shipping_address_collection: params.get('shipping_address_collection[allowed_countries][0]')==='US'?{allowed_countries:['US']}:null };
       sessions.set(id, session); return json(session);
     }
     if (url.pathname.endsWith('/line_items')) {
-      const session = sessions.get(url.pathname.split('/').at(-2)); return json({ has_more: false, data: [{ quantity: 1, amount_subtotal: session.amount_subtotal, currency: 'usd', price: { id: session.price, type: 'one_time', unit_amount: session.amount_subtotal, currency: 'usd', livemode: false, tax_behavior: 'exclusive' } }] });
+      const session = sessions.get(url.pathname.split('/').at(-2)); return json({ has_more: false, data: session.prices.map(id => {
+        const amount = id === 'price_selfserve' ? 79900 : id === 'price_assistance' ? 170000 : 249900;
+        return { quantity: 1, amount_subtotal: amount, currency: 'usd', price: { id, type: 'one_time', unit_amount: amount, currency: 'usd', livemode: false, tax_behavior: 'exclusive' } };
+      }) });
     }
     if (url.pathname.startsWith('/v1/checkout/sessions/')) return json(sessions.get(url.pathname.split('/').at(-1)));
     if (url.pathname.startsWith('/v1/charges/')) return json(charges.get(url.pathname.split('/').at(-1)));
@@ -112,7 +117,7 @@ function fixture(t) {
 
 test('new checkout requires verified release, email delivery config and explicit enablement before touching providers', async (t) => {
   const f = fixture(t);
-  for (const [name, value] of [['OS_COMMERCE_ENABLED', '0'], ['OS_RELEASE_VERIFIED', '0'], ['OS_RELEASE_VERSION', '../private'], ['OS_RECOVERY_FROM', ''], ['RESEND_API_KEY', ''], ['OS_TEST_ACCESS_TOKEN', '']]) {
+  for (const [name, value] of [['OS_COMMERCE_ENABLED', '0'], ['OS_RELEASE_VERIFIED', '0'], ['OS_RELEASE_VERSION', '../private'], ['OS_RECOVERY_FROM', ''], ['RESEND_API_KEY', ''], ['OS_TEST_ACCESS_TOKEN', ''], ['OS_STRIPE_PRICE_SELF_SERVE', ''], ['OS_STRIPE_PRICE_ASSISTANCE', '']]) {
     process.env[name] = value; const response = await checkoutRoute.POST(f.request('checkout', { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true }));
     assert.equal(response.status, 503); assert.equal((await response.json()).code, 'launch_pending'); assert.equal(f.calls.length, 0); process.env[name] = f.env[name];
   }
@@ -151,9 +156,28 @@ test('origin and content-type validation reject requests before storage or Strip
   assert.equal(f.calls.length, 0);
 });
 
+test('actual assisted route creates the exact two-line server-owned price snapshot', async (t) => {
+  const f = fixture(t);
+  const res = await checkoutRoute.POST(f.request('checkout', { tierId: 'assisted', email: 'buyer@example.com', acceptedTerms: true, amount: 1, priceId: 'price_attacker' }));
+  assert.equal(res.status, 200); const order = [...f.orders.values()][0];
+  assert.equal(order.amount_cents, 249900);
+  assert.deepEqual(order.stripe_line_items, [
+    { id: 'software', stripe_price_id: 'price_selfserve', amount_cents: 79900, currency: 'usd' },
+    { id: 'assistance', stripe_price_id: 'price_assistance', amount_cents: 170000, currency: 'usd' },
+  ]);
+  const params = f.calls.find(call => call.url === 'https://api.stripe.com/v1/checkout/sessions').init.body;
+  assert.equal(params.get('line_items[0][price]'), 'price_selfserve'); assert.equal(params.get('line_items[0][quantity]'), '1');
+  assert.equal(params.get('line_items[1][price]'), 'price_assistance'); assert.equal(params.get('line_items[1][quantity]'), '1');
+  assert.equal(params.get('line_items[2][price]'), null);
+  assert.equal(order.offer_version, '2026-09-08-itemized');
+});
+
 test('pausing sales leaves paid order lookup, recovery and original-version downloads available', async (t) => {
   const f = fixture(t); const result = await f.create(); f.pay(result); process.env.OS_COMMERCE_ENABLED = '0'; process.env.OS_RELEASE_VERIFIED = '0'; process.env.OS_RELEASE_VERSION = 'new-version';
   assert.equal(commerceSettings().configured, false); assert.doesNotThrow(() => commerceRuntime());
+  // A catalog migration must not take away existing paid access.
+  delete process.env.OS_STRIPE_PRICE_SELF_SERVE; delete process.env.OS_STRIPE_PRICE_ASSISTANCE;
+  assert.doesNotThrow(() => commerceRuntime());
   const order = await orderRoute.GET(f.request('order', undefined, { cookie: result.cookie })); assert.equal(order.status, 200); assert.equal((await order.json()).status, 'paid');
   const download = await downloadRoute.GET(f.request('download', undefined, { cookie: result.cookie })); assert.equal(download.status, 200); assert.deepEqual(Buffer.from(await download.arrayBuffer()), f.zip);
   const storage = f.calls.filter((call) => call.init.method === 'GET' && call.url.includes('/storage/')).at(-1); assert.ok(storage.url.endsWith('/release-v1.zip'));

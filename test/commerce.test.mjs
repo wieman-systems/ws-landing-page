@@ -300,6 +300,65 @@ test("orphaned order cannot recreate Checkout after Stripe's idempotency retenti
   await assert.rejects(f.checkout({ orderCookie: cookie }), code("checkout_recovery_required")); assert.equal(f.calls.newSessions, 1);
 });
 
+test('rotated or expired purchase access is not renewed and cannot reset or open another checkout', async () => {
+  for (const invalidation of ['rotated', 'expired', 'wrong-mode']) {
+    const f = fixture(); const result = await f.checkout(); const { session } = f.pay(result); await f.webhook(session);
+    if (invalidation === 'rotated') {
+      const recovery = await f.service.issueRecovery('buyer@example.test'); await f.service.consumeRecovery(recovery.token);
+    } else if (invalidation === 'expired') f.tick(91 * 24 * 60 * 60_000);
+    else f.orders.get(result.orderId).livemode = true;
+    await assert.rejects(f.checkout({ orderCookie: result.orderCookie }), error => {
+      assert.equal(error.code, 'order_access_required'); assert.equal(error.orderCookie, undefined); return true;
+    });
+    await assert.rejects(f.service.authorizeRefundedPurchaseReset(result.orderCookie), code('order_access_required'));
+    assert.equal(f.orders.size, 1); assert.equal(f.calls.newSessions, 1);
+  }
+});
+
+test('malformed or unknown cookie never becomes a new checkout or reset credential', async () => {
+  const f = fixture();
+  for (const cookie of ['', 'malformed', `${randomUUID()}.${'a'.repeat(43)}`]) {
+    await assert.rejects(f.service.authorizeRefundedPurchaseReset(cookie), code('order_access_required'));
+    if (cookie) await assert.rejects(f.checkout({ orderCookie: cookie }), error => error.code === 'order_access_required' && !error.orderCookie);
+  }
+  assert.equal(f.orders.size, 0); assert.equal(f.calls.newSessions, 0);
+});
+
+test('refunded reset is explicit, does not create a session or revive access, and leaves normal checkout available', async () => {
+  const f = fixture(); const result = await f.checkout(); const { session, charge } = f.pay(result); await f.webhook(session);
+  charge.amount_refunded = charge.amount; await f.chargeEvent(charge);
+  await assert.rejects(f.checkout({ orderCookie: result.orderCookie }), code('order_refunded'));
+  const callsBefore = { ...f.calls }; const orderBefore = structuredClone(f.orders.get(result.orderId));
+  await f.service.authorizeRefundedPurchaseReset(result.orderCookie);
+  await f.service.authorizeRefundedPurchaseReset(result.orderCookie);
+  assert.deepEqual(f.calls, callsBefore); assert.deepEqual(f.orders.get(result.orderId), orderBefore);
+  assert.equal(f.orders.size, 1);
+  await assert.rejects(f.service.authorizeDownload(result.orderCookie), code('paid_order_required'));
+  const next = await f.checkout();
+  assert.notEqual(next.orderId, result.orderId); assert.equal(f.calls.newSessions, 2);
+  assert.equal(f.orders.get(next.orderId).status, 'pending'); assert.equal(f.orders.get(result.orderId).status, 'refunded');
+});
+
+test('paid, disputed, and ambiguous pending purchases cannot be abandoned with refunded reset', async () => {
+  for (const status of ['pending', 'paid', 'disputed']) {
+    const f = fixture(); const result = await f.checkout();
+    if (status !== 'pending') {
+      const { session, charge } = f.pay(result); await f.webhook(session);
+      if (status === 'disputed') { charge.disputed = true; await f.chargeEvent(charge, 'charge.dispute.created'); }
+    } else { f.orders.get(result.orderId).checkout_session_id = null; f.tick(24 * 60 * 60_000); }
+    await assert.rejects(f.service.authorizeRefundedPurchaseReset(result.orderCookie), code(status === 'paid' ? 'recover_paid_order' : status === 'disputed' ? 'order_disputed' : 'checkout_recovery_required'));
+    await assert.rejects(f.checkout({ orderCookie: result.orderCookie }), code(status === 'paid' ? 'recover_paid_order' : status === 'disputed' ? 'order_disputed' : 'checkout_recovery_required'));
+    assert.equal(f.orders.size, 1); assert.equal(f.calls.newSessions, 1);
+  }
+});
+
+test('a checkout paid before its webhook cannot use reset and still reconciles instead of charging twice', async () => {
+  const f = fixture(); const result = await f.checkout(); f.pay(result);
+  await assert.rejects(f.service.authorizeRefundedPurchaseReset(result.orderCookie), code('checkout_recovery_required'));
+  await assert.rejects(f.checkout({ orderCookie: result.orderCookie }), code('recover_paid_order'));
+  assert.equal(f.orders.get(result.orderId).status, 'paid'); assert.equal(f.orders.size, 1); assert.equal(f.calls.newSessions, 1);
+});
+
 test("checkout redirect rejects external hosts, HTTP, userinfo and nonstandard ports", async () => {
   for (const url of ["http://checkout.stripe.com/pay", "https://evil.test/pay", "https://checkout.stripe.com.evil.test/pay", "https://user:pass@checkout.stripe.com/pay", "https://checkout.stripe.com:444/pay"]) {
     const f = fixture(); const result = await f.checkout(); f.sessions.get(f.orders.get(result.orderId).checkout_session_id).url = url;

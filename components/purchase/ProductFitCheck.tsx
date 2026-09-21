@@ -16,10 +16,10 @@ const QUESTIONS = [
   {
     key: 'tools',
     title: 'Which tools do you need?',
-    help: 'Core clients and tasks work without optional connections. Supported options include Google Gmail/Calendar, Stripe reporting, and Anthropic AI.',
+    help: 'Core clients and tasks work without optional connections. Supported options include Google Gmail/Calendar, USD-only Stripe reporting, and Anthropic AI. Multi-currency reporting is not supported.',
     options: [
       { value: 'supported', label: 'Core features and/or these supported tools' },
-      { value: 'unsupported', label: 'Outlook or another required connection not listed' },
+      { value: 'unsupported', label: 'Outlook, non-USD reporting, or another required connection not listed' },
       { value: 'unsure', label: 'I need to check my tools first' },
     ],
   },
@@ -59,7 +59,7 @@ export function getProductFit(answers: ProductFitAnswers): Fit {
   }
   const reasons: string[] = [];
   if (answers.operator === 'team') reasons.push('This edition has one operator, not shared team logins or permission roles.');
-  if (answers.tools === 'unsupported') reasons.push('Outlook and unlisted required connections are not included. Assisted setup does not add custom integrations.');
+  if (answers.tools === 'unsupported') reasons.push('Outlook and unlisted required connections are not included. Stripe totals support USD-only data, not mixed or non-USD currencies. Assisted setup does not add custom integrations or currency conversion.');
   if (answers.tools === 'unsure') reasons.push('Confirm your required connections against the supported scope before choosing an edition.');
   if (answers.hosting === 'no') reasons.push('Both editions run in your accounts with separate bills. Neither includes ongoing hosting administration.');
   if (answers.hosting === 'unsure') reasons.push('Review provider costs and account responsibilities before making a purchase.');

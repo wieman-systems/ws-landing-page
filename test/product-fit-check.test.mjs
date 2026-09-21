@@ -173,3 +173,18 @@ test('setup entrypoints reach the fit check; featured choice is visual only with
   assert.equal(product.WIEMAN_OS_OFFER.tiers.find(tier => tier.featured)?.id, 'assisted');
   assert.deepEqual(Array.from(product.WIEMAN_OS_OFFER.tiers, tier => [tier.id, tier.amountCents]), [['self-serve', 79900], ['assisted', 249900]]);
 });
+
+test('Stripe reporting limits are disclosed before purchase and non-USD needs do not get a recommendation', () => {
+  const h = interactive();
+  assert.match(h.html(), /USD-only Stripe reporting/);
+  assert.match(h.html(), /Multi-currency reporting is not supported/);
+  assert.match(h.html(), /Outlook, non-USD reporting/);
+  h.answer({ ...ready, tools: 'unsupported', setup: 'assisted' });
+  assert.match(h.html(), /USD-only data, not mixed or non-USD/);
+  assert.doesNotMatch(h.html(), /buy\?tier=/);
+  const setup = read('app/wieman-os/setup/page.tsx');
+  assert.match(setup, /Stripe financial reporting is USD-only/);
+  assert.match(setup, /1,000 subscriptions and 1,000 invoices/);
+  assert.match(setup, /shared ten-second request budget/);
+  assert.match(setup, /assisted setup does not remove these limits/);
+});

@@ -16,7 +16,7 @@ const faqs = [
   },
   {
     q: "What can it connect to?",
-    a: "Start with the built-in client pipeline and todos. Connect Google for Gmail and Calendar, Stripe for revenue information, and Anthropic for the AI copilot. Supported hosting connections can add system status. Each connection needs your own account and permissions; provider availability and any required approvals still apply.",
+    a: "Start with the built-in client pipeline and todos. Connect Google for Gmail and Calendar, Stripe for USD-only revenue reporting, and Anthropic for the AI copilot. Stripe reporting reads up to 1,000 subscriptions and 1,000 invoices; mixed currencies or incomplete data are withheld, not converted or shown as zero. Supported hosting connections can add system status. Each connection needs your own account and permissions; provider availability and any required approvals still apply.",
   },
   {
     q: "What will it cost after I buy it?",

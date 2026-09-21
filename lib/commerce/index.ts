@@ -1,4 +1,6 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { ORDER_COOKIE_MAX_AGE } from './access-policy.mjs';
+export { ORDER_COOKIE_MAX_AGE } from './access-policy.mjs';
 
 export type PriceComponent = { id: 'software' | 'assistance'; stripe_price_id: string; amount_cents: number; currency: string };
 export type Tier = { id: string; amountCents: number; currency: string; stripePriceId: string; lineItems?: readonly PriceComponent[] };
@@ -80,7 +82,6 @@ const APP = "wieman_os";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 export const PROGRESS_STEPS = ["downloaded", "accounts", "database", "deployed", "owner", "connected", "verified"] as const;
-export const ORDER_COOKIE_MAX_AGE = 90 * 24 * 60 * 60;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const secret = () => randomBytes(32).toString("base64url");
 const emailAddress = (value: unknown) => {
@@ -289,7 +290,7 @@ export function createCommerce(options: {
       if (cookie) {
         try {
           order = await authenticate(cookie);
-          if (order.status !== "pending") throw new CommerceError(409, order.status === "paid" ? "recover_paid_order" : "order_already_processed");
+          if (order.status !== "pending") throw new CommerceError(409, order.status === "paid" ? "recover_paid_order" : order.status === "refunded" ? "order_refunded" : "order_disputed");
           let session = await ensureSession(order);
           if (session.status === "complete") await completedCheckout(order, session);
           const selectionChanged = order.email !== email || order.tier_id !== tier.id || order.offer_version !== offer.version;
@@ -310,7 +311,9 @@ export function createCommerce(options: {
           else return { orderId: order.id, orderCookie: cookie, checkoutUrl: checkoutUrl(session.url) };
         } catch (error) {
           const failure = error instanceof CommerceError ? error : new CommerceError(503, "checkout_temporarily_unavailable");
-          failure.orderCookie = cookie;
+          // Do not renew a rejected/rotated capability. Keep the existing browser
+          // state for recovery instead of silently opening a second purchase.
+          if (order) failure.orderCookie = cookie;
           throw failure;
         }
       }
@@ -344,6 +347,13 @@ export function createCommerce(options: {
         failure.orderCookie = cookie;
         throw failure;
       }
+    },
+    async authorizeRefundedPurchaseReset(cookie: string) {
+      const order = await authenticate(cookie);
+      // Refund is terminal in the store. A pending or disputed payment must never
+      // be abandoned via cookie reset, even if the caller asks for a fresh order.
+      if (order.status !== "refunded") throw new CommerceError(409,
+        order.status === "paid" ? "recover_paid_order" : order.status === "disputed" ? "order_disputed" : "checkout_recovery_required");
     },
     async readOrder(cookie: string, input: { sessionId?: string } = {}) {
       let order = await authenticate(cookie);

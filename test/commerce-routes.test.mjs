@@ -24,6 +24,7 @@ registerHooks({ resolve(specifier, context, next) {
 } });
 const { NextRequest } = await import('next/server');
 const checkoutRoute = await import('../app/api/commerce/checkout/route.ts');
+const resetCheckoutRoute = await import('../app/api/commerce/checkout/reset/route.ts');
 const downloadRoute = await import('../app/api/commerce/download/route.ts');
 const recoveryRoute = await import('../app/api/commerce/recovery/route.ts');
 const orderRoute = await import('../app/api/commerce/order/route.ts');
@@ -147,6 +148,61 @@ test('valid checkout sets a secure capability cookie, uses server prices, and re
   const cookie = result.response.headers.get('set-cookie'); for (const flag of ['HttpOnly', 'Secure', 'SameSite=lax', 'Max-Age=7776000']) assert.ok(cookie.includes(flag));
   assert.ok(f.calls.findIndex((call) => call.init.method === 'HEAD') < f.calls.findIndex((call) => call.url.includes('api.stripe.com')));
   assert.ok(!JSON.stringify(body).includes(f.env.OS_COMMERCE_SECRET_KEY)); assert.ok(!JSON.stringify(body).includes(result.cookie));
+});
+
+test('stale checkout capability receives actionable recovery guidance without renewing the cookie', async (t) => {
+  const f = fixture(t); const created = await f.create(); f.pay(created); created.order.access_hash = '0'.repeat(64);
+  const res = await checkoutRoute.POST(f.request('checkout', { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true }, { cookie: created.cookie }));
+  assert.equal(res.status, 401); const body = await res.json(); assert.equal(body.code, 'order_access_required');
+  assert.match(body.error, /Recover access by email/); assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal(f.orders.size, 1); assert.equal(f.sessions.size, 1);
+});
+
+test('verified refunded reset clears only the browser cookie and requires a separate fresh terms checkout', async (t) => {
+  const f = fixture(t); const created = await f.create(); f.pay(created); created.order.status = 'refunded';
+  const body = { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true };
+  const blocked = await checkoutRoute.POST(f.request('checkout', body, { cookie: created.cookie }));
+  assert.equal(blocked.status, 409); assert.equal((await blocked.json()).code, 'order_refunded');
+  const before = f.calls.length;
+  const reset = await resetCheckoutRoute.POST(f.request('checkout/reset', { confirmRefundedPurchaseReset: true }, { cookie: created.cookie }));
+  assert.equal(reset.status, 200); assert.deepEqual(await reset.json(), { reset: true });
+  const cookie = reset.headers.get('set-cookie'); for (const flag of ['wo_order=;', 'Max-Age=0', 'HttpOnly', 'Secure', 'SameSite=lax', 'Path=/']) assert.ok(cookie.includes(flag));
+  assert.equal(f.orders.size, 1); assert.equal(f.sessions.size, 1); assert.equal(created.order.status, 'refunded');
+  assert.ok(f.calls.slice(before).every(call => !call.url.includes('stripe.com') && !call.url.includes('/storage/')));
+  const noConsent = await checkoutRoute.POST(f.request('checkout', { ...body, acceptedTerms: false }));
+  assert.equal(noConsent.status, 400); assert.equal(f.orders.size, 1);
+  const next = await checkoutRoute.POST(f.request('checkout', body)); assert.equal(next.status, 200);
+  assert.notEqual(next.cookies.get('wo_order').value, created.cookie); assert.equal(f.orders.size, 2); assert.equal(f.sessions.size, 2);
+});
+
+test('refunded reset rejects bad origin, absent confirmation, absent/stale access and non-refunded orders', async (t) => {
+  const f = fixture(t); const created = await f.create(); const body = { confirmRefundedPurchaseReset: true };
+  const before = f.calls.length;
+  for (const [input, opts, expected] of [
+    [body, { cookie: created.cookie, headers: { Origin: 'https://evil.example' } }, 403],
+    [{}, { cookie: created.cookie }, 400],
+    [{ confirmRefundedPurchaseReset: 'true' }, { cookie: created.cookie }, 400],
+    [body, { cookie: created.cookie, headers: { 'Content-Type': 'text/plain' } }, 415],
+  ]) {
+    const res = await resetCheckoutRoute.POST(f.request('checkout/reset', input, opts)); assert.equal(res.status, expected); assert.equal(res.headers.get('set-cookie'), null);
+  }
+  assert.equal(f.calls.length, before);
+  for (const cookie of [undefined, 'invalid', `${created.order.id}.${'a'.repeat(43)}`]) {
+    const res = await resetCheckoutRoute.POST(f.request('checkout/reset', body, { cookie })); assert.equal(res.status, 401); assert.equal(res.headers.get('set-cookie'), null);
+  }
+  for (const [status, code] of [['pending', 'checkout_recovery_required'], ['paid', 'recover_paid_order'], ['disputed', 'order_disputed']]) {
+    created.order.status = status;
+    const res = await resetCheckoutRoute.POST(f.request('checkout/reset', body, { cookie: created.cookie })); assert.equal(res.status, 409); assert.equal((await res.json()).code, code); assert.equal(res.headers.get('set-cookie'), null);
+  }
+  assert.equal(f.orders.size, 1); assert.equal(f.sessions.size, 1);
+});
+
+test('a refunded reset never grants paid order access or bypasses revoked-download protection', async (t) => {
+  const f = fixture(t); const created = await f.create(); f.pay(created); created.order.status = 'refunded';
+  const reset = await resetCheckoutRoute.POST(f.request('checkout/reset', { confirmRefundedPurchaseReset: true }, { cookie: created.cookie })); assert.equal(reset.status, 200);
+  assert.equal((await downloadRoute.GET(f.request('download', undefined, { cookie: created.cookie }))).status, 403);
+  assert.equal((await downloadRoute.GET(f.request('download'))).status, 401);
+  assert.equal(created.order.status, 'refunded'); assert.equal(f.orders.size, 1);
 });
 
 test('origin and content-type validation reject requests before storage or Stripe access', async (t) => {

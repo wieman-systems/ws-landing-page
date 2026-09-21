@@ -32,7 +32,7 @@ const TILES: Tile[] = [
   {
     id: "03",
     name: "Revenue",
-    desc: "Connect Stripe with a restricted key to review balances, recurring revenue, and open invoices.",
+    desc: "Connect Stripe with a restricted key for USD-only balances, recurring revenue, and open invoices. Reporting limits apply; incomplete reports are withheld.",
     preview: "revenue",
   },
   {

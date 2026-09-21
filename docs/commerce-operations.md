@@ -32,9 +32,14 @@ line items have quantity one; custom work and provider charges are not included.
    failed, cancelled, skipped, or TODO. Ordinary `npm test` remains available for
    development and still skips the database test when the path is unset; that is
    not a release pass. Local release tests do not replace the live checks below.
-2. Apply `db/commerce.sql` then `db/rate-limit.sql` to the dedicated commerce project.
-   Reapply is safe. Verify RLS and denied anonymous/authenticated table and RPC access.
-3. Run the product's complete tests and installer/release tests. Cut the release
+2. Check the existing schema before changing it. For a new commerce project or a
+   verified missing migration, apply `db/commerce.sql` then `db/rate-limit.sql` to
+   the dedicated commerce project. Do not rerun migrations simply because there
+   is a new storefront release. Verify RLS and denied anonymous/authenticated
+   table and RPC access without altering customer records.
+3. Run the product's complete tests and installer/release tests, plus
+   `node tools/sync-offer.mjs --check` with the matching storefront checkout beside
+   the product repository. Cut the release
    with `node tools/package-release.mjs --output ABSOLUTE_PRIVATE_ZIP --version VERSION`
    in the product repository. Its allowlist
    must include every runtime/setup import, the commercial license, third-party

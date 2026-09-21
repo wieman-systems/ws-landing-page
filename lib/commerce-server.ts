@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { WIEMAN_OS_OFFER } from './product';
 import { createCommerce, createStripeClient, createSupabaseStore, CommerceError, ORDER_COOKIE_MAX_AGE } from './commerce/index';
+import { checkoutGuidance } from './commerce/checkout-guidance';
 
 export const ORDER_COOKIE = 'wo_order';
 export const RELEASE_BUCKET = 'wieman-os-releases';
@@ -87,6 +88,10 @@ export function attachOrderCookie(res:NextResponse,value:string) {
   res.cookies.set(ORDER_COOKIE,value,{httpOnly:true,secure:commerceSettings().siteUrl.startsWith('https:'),sameSite:'lax',path:'/',maxAge:ORDER_COOKIE_MAX_AGE});
   return res;
 }
+export function clearOrderCookie(res:NextResponse) {
+  res.cookies.set(ORDER_COOKIE,'',{httpOnly:true,secure:commerceSettings().siteUrl.startsWith('https:'),sameSite:'lax',path:'/',maxAge:0});
+  return res;
+}
 export function sameOrigin(req:NextRequest) {
   if (req.headers.get('origin') !== commerceSettings().siteUrl) throw new CommerceError(403,'forbidden','Please use the checkout on this website.');
 }
@@ -109,7 +114,7 @@ export function failure(e:unknown) {
   const messages:Record<number,string>={400:'Please check your details and try again.',401:'Open your purchase in the original browser, or recover access by email.',403:'This request is not allowed.',404:'Purchase not found.',409:'This purchase cannot be completed in its current state.',413:'Request is too large.',415:'Use JSON.',422:'Please check your details.',429:'Too many attempts. Please try again later.',503:'The service is temporarily unavailable. Your payment will not be repeated by this page.'};
   const code=/^[a-z_]+$/.test(err.code)?err.code:'unavailable';
   console.error('Wieman OS commerce:',status,code);
-  const res=response({error:messages[status]||'Request failed.',code},status);
+  const res=response({error:checkoutGuidance(code)?.message||messages[status]||'Request failed.',code},status);
   if(err.orderCookie)attachOrderCookie(res,err.orderCookie);return res;
 }
 export async function rateLimit(req:NextRequest,kind:string,max=8) {

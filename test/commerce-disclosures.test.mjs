@@ -83,6 +83,12 @@ test('direct buyers see material Stripe reporting limits for either edition befo
 });
 
 test('marketing revenue entrypoints state USD-only reporting without promising complete coverage', () => {
+  const liveEntry = read('app/wieman-os/page.tsx');
+  assert.match(liveEntry, /<OsLaunchPage\s*\/>/);
+  const liveMarketing = read('components/wieman-os/OsLaunchPage.tsx');
+  assert.match(liveMarketing, /USD-only revenue reporting/);
+  assert.match(liveMarketing, /1,000 subscriptions and 1,000 invoices/);
+  assert.match(liveMarketing, /mixed currencies or incomplete data are withheld/);
   assert.match(read('components/wieman-os/OsTour.tsx'), /USD-only balances/);
   assert.match(read('components/wieman-os/OsTour.tsx'), /incomplete reports are withheld/);
   assert.match(read('components/wieman-os/OsFaq.tsx'), /USD-only revenue reporting/);

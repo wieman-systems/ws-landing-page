@@ -165,10 +165,11 @@ test('setup entrypoints reach the fit check; featured choice is visual only with
   const setup = read('app/wieman-os/setup/page.tsx');
   assert.match(setup, /<ProductFitCheck\s*\/>/);
   assert.match(setup, /id="supported-scope"/);
-  for (const path of ['app/wieman-os/page.tsx', 'components/wieman-os/OsHero.tsx']) {
+  for (const path of ['app/wieman-os/page.tsx', 'components/wieman-os/OsLaunchPage.tsx', 'components/wieman-os/OsHero.tsx']) {
     assert.match(read(path), /\/wieman-os\/setup#fit-check/);
     assert.doesNotMatch(read(path), /buy\?tier=self-serve/);
   }
+  assert.match(read('components/wieman-os/OsLaunchPage.tsx'), /WIEMAN_OS_OFFER\.tiers\.map/);
   assert.match(read('components/wieman-os/OsPricing.tsx'), /GUIDED SETUP OPTION/);
   assert.equal(product.WIEMAN_OS_OFFER.tiers.find(tier => tier.featured)?.id, 'assisted');
   assert.deepEqual(Array.from(product.WIEMAN_OS_OFFER.tiers, tier => [tier.id, tier.amountCents]), [['self-serve', 79900], ['assisted', 249900]]);

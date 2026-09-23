@@ -2,18 +2,8 @@
 
 import { useState } from "react";
 import Header from "@/components/Header";
-import ClosingBlock from "@/components/ClosingBlock";
 import BookModal from "@/components/BookModal";
-import CustomCursor from "@/components/CustomCursor";
-import OsHero from "@/components/wieman-os/OsHero";
-import OsShift from "@/components/wieman-os/OsShift";
-import OsTour from "@/components/wieman-os/OsTour";
-import OsIntelligence from "@/components/wieman-os/OsIntelligence";
-import OsCustomize from "@/components/wieman-os/OsCustomize";
-import OsTrial from "@/components/wieman-os/OsTrial";
-import OsPricing from "@/components/wieman-os/OsPricing";
-import OsFaq from "@/components/wieman-os/OsFaq";
-import { TRIAL_URL } from "@/lib/product";
+import OsLaunchPage from "@/components/wieman-os/OsLaunchPage";
 
 export default function WiemanOs() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -21,27 +11,11 @@ export default function WiemanOs() {
 
   return (
     <>
-      <CustomCursor hidden={modalOpen} />
       <Header
         onBook={onBook}
         cta={{ label: "Find your setup", shortLabel: "Setup", href: "/wieman-os/setup#fit-check" }}
       />
-      <main>
-        <OsHero trialUrl={TRIAL_URL} />
-        <OsShift />
-        <OsTour />
-        <OsIntelligence />
-        <OsCustomize />
-        <OsTrial trialUrl={TRIAL_URL} />
-        <OsPricing trialUrl={TRIAL_URL} />
-        <OsFaq />
-        <ClosingBlock
-          onBook={onBook}
-          eyebrow="Wieman OS"
-          title="Bring your business into view."
-          cta={{ label: "Choose your setup", href: "/wieman-os#pricing" }}
-        />
-      </main>
+      <OsLaunchPage />
       <BookModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </>
   );

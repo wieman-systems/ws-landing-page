@@ -15,27 +15,39 @@ export default function AmbientLight({ player, poster }: Props) {
     if (!video || !surface || !context) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let painted = false;
+    const nativeFrames = typeof video.requestVideoFrameCallback === "function";
+    let pending: number | undefined;
 
-    const paint = (blend: boolean) => {
-      if (reduced.matches || document.hidden || video.readyState < 2) return;
-      // Smooth color changes between cuts without decoding a second video.
-      context.globalAlpha = painted && blend ? 0.55 : 1;
-      context.drawImage(video, 0, 0, surface.width, surface.height);
-      painted = true;
+    const paint = () => {
+      if (!document.hidden && !reduced.matches && video.readyState >= 2)
+        context.drawImage(video, 0, 0, surface.width, surface.height);
     };
-
-    const follow = () => paint(true);
-    const refresh = () => paint(false);
-    video.addEventListener("loadeddata", refresh);
-    video.addEventListener("timeupdate", follow);
+    const tick = () => {
+      pending = undefined;
+      paint();
+      schedule();
+    };
+    function schedule() {
+      if (pending !== undefined || video!.paused || video!.ended || document.hidden || reduced.matches) return;
+      pending = nativeFrames ? video!.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+    }
+    const stop = () => {
+      if (pending === undefined) return;
+      if (nativeFrames) video.cancelVideoFrameCallback(pending);
+      else cancelAnimationFrame(pending);
+      pending = undefined;
+    };
+    const refresh = () => { stop(); paint(); schedule(); };
+    video.addEventListener("playing", refresh);
+    video.addEventListener("pause", stop);
     video.addEventListener("seeked", refresh);
     reduced.addEventListener("change", refresh);
     document.addEventListener("visibilitychange", refresh);
     refresh();
     return () => {
-      video.removeEventListener("loadeddata", refresh);
-      video.removeEventListener("timeupdate", follow);
+      stop();
+      video.removeEventListener("playing", refresh);
+      video.removeEventListener("pause", stop);
       video.removeEventListener("seeked", refresh);
       reduced.removeEventListener("change", refresh);
       document.removeEventListener("visibilitychange", refresh);

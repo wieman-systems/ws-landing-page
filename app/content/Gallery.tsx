@@ -6,6 +6,9 @@ import films from "./films.json";
 import styles from "./content.module.css";
 
 const media = "/content-media/";
+const indexedFilms = films.map((film, index) => ({ ...film, index }));
+const sections = Array.from(new Set(films.map(film => film.section)));
+
 function duration(seconds: number) {
   const total = Math.round(seconds);
   return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
@@ -77,7 +80,7 @@ export default function Gallery() {
       <main className={styles.main}>
         <div className={styles.intro}>
           <div><p className={styles.eyebrow}>Video portfolio</p><h1>Selected edits<span>.</span></h1></div>
-          <p className={styles.lede}>Talking-head reels, shop-floor footage, and short films by Caleb Wieman. Choose an edit to watch or download the original.</p>
+          <p className={styles.lede}>Talking heads, creator reels, and short films by Caleb Wieman. Choose an edit to watch or download the original.</p>
         </div>
         <div className={styles.workspace}>
           <section id="player" ref={stage} className={styles.feature} tabIndex={-1} aria-label="Selected film">
@@ -108,16 +111,26 @@ export default function Gallery() {
           </section>
           <section id="film-list" className={styles.index} aria-labelledby="index-title">
             <h2 id="index-title">Film index <span>{String(films.length).padStart(2, "0")} edits</span></h2>
-            <ol>{films.map((entry, index) => (
-              <li key={entry.id}>
-                <button type="button" className={styles.film} aria-pressed={index === selected} aria-controls="player" onClick={() => choose(index)}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={media + entry.id + "-thumb.webp"} alt="" width="88" height="62" />
-                  <span className={styles.filmCopy}><small>{entry.category}</small><strong>{entry.title}</strong><span>{entry.client}</span></span>
-                  <span className={styles.time}>{duration(entry.seconds)}</span>
-                </button>
-              </li>
-            ))}</ol>
+            {sections.map(section => (
+              <div className={styles.indexGroup} key={section}>
+                <h3>{section}</h3>
+                <ol aria-label={section}>
+                  {indexedFilms.filter(entry => entry.section === section).map(entry => (
+                    <li key={entry.id}>
+                      <button type="button" className={styles.film} aria-pressed={entry.index === selected}
+                        aria-controls="player" onClick={() => choose(entry.index)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={media + entry.id + "-thumb.webp"} alt="" width="88" height="62" />
+                        <span className={styles.filmCopy}>
+                          <small>{entry.category}</small><strong>{entry.title}</strong><span>{entry.client}</span>
+                        </span>
+                        <span className={styles.time}>{duration(entry.seconds)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
           </section>
         </div>
         <noscript><section><h2>Original downloads</h2><ul>{films.map(f => <li key={f.id}><a download={f.originalName} href={media+"originals/"+f.id+".mp4"}>{f.title}</a> — {f.caption}</li>)}</ul></section></noscript>

@@ -34,6 +34,8 @@
 .index { scroll-margin:20px; border-top:2px solid var(--fg); }
 .index h2 { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:1.12rem; letter-spacing:-.035em; padding:12px 0; font-weight:600; }
 .index h2>span { text-transform:uppercase; color:var(--text-eyebrow); font-size:.66rem; font-weight:400; letter-spacing:.08em; }
+.indexGroup + .indexGroup { margin-top:18px; }
+.indexGroup h3 { font-size:.78rem; font-weight:600; padding:5px 0 8px; }
 .index ol { list-style:none; padding:0; }.index li { border-top:1px solid var(--border-soft); }.index li:last-child { border-bottom:1px solid var(--border-soft); }
 .film { width:100%; display:grid; grid-template-columns:clamp(65px,6vw,91px) minmax(0,1fr) auto; align-items:center; gap:10px; border:0; background:var(--bg); padding:11px 7px 11px 9px; color:var(--fg); text-align:left; font:inherit; }
 .film[aria-pressed=true] { background:var(--surface-2); box-shadow:inset 2px 0 var(--fg); }

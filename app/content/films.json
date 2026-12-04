@@ -1,0 +1,74 @@
+[
+  {
+    "id": "window-tint",
+    "title": "What Window Tint Does",
+    "client": "Shade Lab",
+    "category": "Talking head",
+    "caption": "Matt explains what window tint does on camera, with captions and cutaways to vehicles in the shop.",
+    "seconds": 22.4,
+    "width": 1080,
+    "height": 1920,
+    "bytes": 44360748,
+    "originalName": "Matt-Shade-Lab-What-Window-Tint-Does-v1.mp4"
+  },
+  {
+    "id": "paint-protection-film",
+    "title": "Choosing the Right Paint Protection Film",
+    "client": "Shade Lab",
+    "category": "Talking head",
+    "width": 1080,
+    "height": 1920,
+    "seconds": 19.333,
+    "bytes": 49085418,
+    "originalName": "01-AMG-Stop-Paying-v2.mp4",
+    "caption": "Matt explains why choosing the wrong service can mean paying twice, then introduces color-changing paint protection film on a Mercedes-AMG."
+  },
+  {
+    "id": "shop-process",
+    "title": "STI Shop Process",
+    "client": "Shade Lab",
+    "category": "Process film",
+    "caption": "A vertical edit follows Shade Lab’s tint work on a Subaru STI, with close-ups of the technician handling and applying the film.",
+    "seconds": 15.64,
+    "width": 1080,
+    "height": 1920,
+    "bytes": 27068233,
+    "originalName": "Shade-Lab-STI-Shop-Process-Vertical-v2.mp4"
+  },
+  {
+    "id": "come-home",
+    "title": "Come Home",
+    "client": "House of Payne",
+    "category": "Training film",
+    "caption": "A 4K gym edit pairs training footage with on-screen lyrics timed to the soundtrack.",
+    "seconds": 30.367,
+    "width": 3840,
+    "height": 2160,
+    "bytes": 92184806,
+    "originalName": "Come Home - House of Payne v3 - 4K.mp4"
+  },
+  {
+    "id": "showroom",
+    "title": "STI Showroom",
+    "client": "Shade Lab",
+    "category": "Automotive film",
+    "caption": "A widescreen edit pairs full-car shots of the Subaru STI with close-ups of the wheels, bodywork, and tint process.",
+    "seconds": 27.875,
+    "width": 1920,
+    "height": 1080,
+    "bytes": 41000291,
+    "originalName": "Shade-Lab-STI-Showroom-Horizontal-v2.mp4"
+  },
+  {
+    "id": "do-not-disturb",
+    "title": "Do Not Disturb",
+    "client": "Tesla · Personal work",
+    "category": "Motion graphics",
+    "caption": "A personal Tesla edit layers an animated Control Center with playback and Focus controls behind Caleb in a parking garage.",
+    "seconds": 15.2,
+    "width": 1080,
+    "height": 1920,
+    "bytes": 20878100,
+    "originalName": "Tesla-Do-Not-Disturb-v2.mp4"
+  }
+]

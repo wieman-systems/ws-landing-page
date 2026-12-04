@@ -58,7 +58,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Arm CSS transitions (theme-ready) on the next frame so the
   // initial set is silent. The OS preference is intentionally not followed —
-  // light is the default until the visitor explicitly toggles to dark.
+  // each surface can retain its own explicit preference.
   useEffect(() => {
     const root = document.documentElement;
     const raf = requestAnimationFrame(() => root.classList.add("theme-ready"));
@@ -68,7 +68,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setTheme = useCallback((next: Theme) => {
     applyTheme(next);
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      const key = document.documentElement.getAttribute("data-theme-key") || STORAGE_KEY;
+      localStorage.setItem(key, next);
     } catch {
       /* private mode / storage disabled — runtime theme still works */
     }

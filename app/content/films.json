@@ -9,7 +9,8 @@
     "width": 1080,
     "height": 1920,
     "bytes": 44360748,
-    "originalName": "Matt-Shade-Lab-What-Window-Tint-Does-v1.mp4"
+    "originalName": "Matt-Shade-Lab-What-Window-Tint-Does-v1.mp4",
+    "section": "Talking heads"
   },
   {
     "id": "paint-protection-film",
@@ -21,19 +22,34 @@
     "seconds": 19.333,
     "bytes": 49085418,
     "originalName": "01-AMG-Stop-Paying-v2.mp4",
-    "caption": "Matt explains why choosing the wrong service can mean paying twice, then introduces color-changing paint protection film on a Mercedes-AMG."
+    "caption": "Matt explains why choosing the wrong service can mean paying twice, then introduces color-changing paint protection film on a Mercedes-AMG.",
+    "section": "Talking heads"
   },
   {
-    "id": "shop-process",
-    "title": "STI Shop Process",
-    "client": "Shade Lab",
-    "category": "Process film",
-    "caption": "A vertical edit follows Shade Lab’s tint work on a Subaru STI, with close-ups of the technician handling and applying the film.",
-    "seconds": 15.64,
-    "width": 1080,
-    "height": 1920,
-    "bytes": 27068233,
-    "originalName": "Shade-Lab-STI-Shop-Process-Vertical-v2.mp4"
+    "id": "10k-followers",
+    "title": "10K Followers",
+    "category": "Creator reel",
+    "client": "Hunter Clemons",
+    "width": 2160,
+    "height": 3840,
+    "seconds": 11.166666666666666,
+    "caption": "Hunter’s Christmas wish opens on a long garage shot. The “10K followers” reveal lands on the beat and kicks off a quick-cut night montage.",
+    "bytes": 50279023,
+    "originalName": "Hunter - All I Want for Christmas - Vertical v1.mp4",
+    "section": "Creator & sports edits"
+  },
+  {
+    "id": "game-day",
+    "title": "Norman Game Day",
+    "category": "Event film",
+    "client": "Norman, Oklahoma",
+    "width": 3840,
+    "height": 2160,
+    "seconds": 15.375,
+    "caption": "From dusk in Norman to the lights at Owen Field, a 4K game-day film cuts between the drive, the crowd, and the stadium.",
+    "bytes": 154903813,
+    "originalName": "Norman-Game-Day-4K.mp4",
+    "section": "Creator & sports edits"
   },
   {
     "id": "come-home",
@@ -45,7 +61,21 @@
     "width": 3840,
     "height": 2160,
     "bytes": 92184806,
-    "originalName": "Come Home - House of Payne v3 - 4K.mp4"
+    "originalName": "Come Home - House of Payne v3 - 4K.mp4",
+    "section": "Creator & sports edits"
+  },
+  {
+    "id": "shop-process",
+    "title": "STI Shop Process",
+    "client": "Shade Lab",
+    "category": "Process film",
+    "caption": "A vertical edit follows Shade Lab’s tint work on a Subaru STI, with close-ups of the technician handling and applying the film.",
+    "seconds": 15.64,
+    "width": 1080,
+    "height": 1920,
+    "bytes": 27068233,
+    "originalName": "Shade-Lab-STI-Shop-Process-Vertical-v2.mp4",
+    "section": "Automotive films"
   },
   {
     "id": "showroom",
@@ -57,7 +87,8 @@
     "width": 1920,
     "height": 1080,
     "bytes": 41000291,
-    "originalName": "Shade-Lab-STI-Showroom-Horizontal-v2.mp4"
+    "originalName": "Shade-Lab-STI-Showroom-Horizontal-v2.mp4",
+    "section": "Automotive films"
   },
   {
     "id": "do-not-disturb",
@@ -69,6 +100,7 @@
     "width": 1080,
     "height": 1920,
     "bytes": 20878100,
-    "originalName": "Tesla-Do-Not-Disturb-v2.mp4"
+    "originalName": "Tesla-Do-Not-Disturb-v2.mp4",
+    "section": "Automotive films"
   }
 ]

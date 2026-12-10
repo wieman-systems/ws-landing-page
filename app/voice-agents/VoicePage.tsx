@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import BookModal from "@/components/BookModal";
@@ -19,6 +19,11 @@ function CallPlayer({ call }: { call: Call }) {
   const [failed, setFailed] = useState(false);
   const { levels, seconds } = waves[call.id as keyof typeof waves];
   const clock = (time: number) => `0:${String(Math.floor(time)).padStart(2, "0")}`;
+
+  useEffect(() => {
+    const sample = audio.current;
+    return () => { sample?.pause(); };
+  }, []);
 
   async function togglePlayback() {
     if (!audio.current) return;

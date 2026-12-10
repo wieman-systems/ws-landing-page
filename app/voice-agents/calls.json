@@ -1,0 +1,80 @@
+[
+  {
+    "id": "inbound",
+    "tab": "Inbound booking",
+    "title": "Book a chip repair",
+    "context": "A driver calls while the installer is on another job.",
+    "caller": "I’ve got a little chip in my windshield. Could someone look at it this week?",
+    "reply": "Sure. Is the chip smaller than a quarter? If it is, I can book a repair visit. I have Thursday at nine or Friday at two. Which works for you?",
+    "followup": "It’s smaller. Thursday at nine works. Put it under Alex Rivera.",
+    "close": "You’re booked for Thursday at nine, Alex. The technician will check the glass before starting the repair.",
+    "record": "Appointment booked",
+    "fields": [
+      [
+        "Service",
+        "Windshield chip assessment"
+      ],
+      [
+        "Customer",
+        "Alex Rivera"
+      ],
+      [
+        "Calendar",
+        "Thursday · 9:00 AM"
+      ]
+    ],
+    "result": "The installer sees the job and the original call notes together."
+  },
+  {
+    "id": "callback",
+    "tab": "Quote callback",
+    "title": "Follow up on a quote",
+    "context": "A customer requests a callback from the quote form.",
+    "caller": "Hi, yes. I was checking what it would cost to fix the chip on my sedan.",
+    "reply": "Thanks for requesting a quote, Alex. For a single small chip, our shop estimate is eighty-five dollars. We have Friday at two available. Would you like me to book that?",
+    "followup": "Yes, Friday at two works. Please book it.",
+    "close": "Friday at two is open. I’ll reserve that for you and include the estimate in the appointment notes.",
+    "record": "Quote linked to booking",
+    "fields": [
+      [
+        "Source",
+        "Website quote request"
+      ],
+      [
+        "Estimate",
+        "$85 · pending inspection"
+      ],
+      [
+        "Calendar",
+        "Friday · 2:00 PM"
+      ]
+    ],
+    "result": "Staff can trace the appointment back to the form and see the estimate discussed."
+  },
+  {
+    "id": "handoff",
+    "tab": "Staff handoff",
+    "title": "Bring in the technician",
+    "context": "A caller needs help with a warranty question.",
+    "caller": "There’s a noise after the windshield replacement. Could I talk to the person who installed it?",
+    "reply": "Of course. Let me try the technician. If they’re with a customer, can I have them return your call this afternoon?",
+    "followup": "That works. I’m free after three.",
+    "close": "The technician is with a customer. I’ve left your question and your preferred callback time for the shop.",
+    "record": "Callback assigned",
+    "fields": [
+      [
+        "Reason",
+        "Installation follow-up"
+      ],
+      [
+        "Assigned to",
+        "Shop technician"
+      ],
+      [
+        "Call back",
+        "After 3:00 PM"
+      ]
+    ],
+    "result": "The technician receives the context before calling back. The warranty decision stays with the shop."
+  }
+]

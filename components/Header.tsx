@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -21,6 +21,7 @@ interface HeaderProps {
 export default function Header({ onBook, cta }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 8);
@@ -104,7 +105,9 @@ export default function Header({ onBook, cta }: HeaderProps) {
         </Link>
 
         {/* Nav + CTA */}
-        <nav style={{ display: "flex", alignItems: "center", gap: "clamp(16px, 2.4vw, 30px)" }}>
+        <nav aria-label="Main navigation" className="main-navigation">
+          <Link href="/voice-agents" data-cursor aria-current={pathname === "/voice-agents" ? "page" : undefined}
+            className={`ws-nav hide-mobile${pathname === "/voice-agents" ? " is-active" : ""}`}>Voice agents</Link>
           <Link
             href="/wieman-os"
             data-cursor
@@ -117,12 +120,21 @@ export default function Header({ onBook, cta }: HeaderProps) {
           <Link
             href="/about"
             data-cursor
-            // With a long trial CTA in the bar, About yields on phones so the
-            // 74px height contract holds (the footer still links everywhere).
-            className={`ws-nav${pathname === "/about" ? " is-active" : ""}${cta ? " hide-mobile" : ""}`}
+            className={`ws-nav hide-mobile${pathname === "/about" ? " is-active" : ""}`}
           >
             About
           </Link>
+          <details className="mobile-menu" ref={menu}
+            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) event.currentTarget.open = false; }}
+            onKeyDown={event => { if (event.key === "Escape" && menu.current) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); } }}>
+            <summary aria-label="Site menu"><span className="menu-glyph" aria-hidden="true" /></summary>
+            <div onClick={() => { if (menu.current) menu.current.open = false; }}>
+              <Link href="/voice-agents">Voice agents</Link>
+              <Link href="/#services">Services</Link>
+              <Link href="/wieman-os">Wieman OS</Link>
+              <Link href="/about">About</Link>
+            </div>
+          </details>
           <ThemeToggle />
           {cta ? (
             <MagneticLink

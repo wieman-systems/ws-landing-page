@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Header from "@/components/Header";
 import CustomCursor from "@/components/CustomCursor";
 import BookModal from "@/components/BookModal";
@@ -73,8 +74,9 @@ const WORK = [
     d: "Personal AI agents that take over the daily busywork — triage, drafting, follow-ups — so the day starts already handled.",
   },
   {
-    t: "…and more in progress",
-    d: "New custom systems for businesses of all kinds. Full case studies are on the way.",
+    t: "Voice receptionists",
+    d: "A shop receptionist can quote routine work, schedule appointments and pass the call notes to the people doing the job.",
+    href: "/voice-agents",
   },
 ];
 
@@ -262,6 +264,7 @@ export default function About() {
                     >
                       {w.d}
                     </p>
+                    {w.href && <Link className="about-voice-link" href={w.href}>Explore voice receptionists</Link>}
                   </div>
                 </Reveal>
               ))}

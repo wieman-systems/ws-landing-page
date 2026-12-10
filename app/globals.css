@@ -596,3 +596,13 @@ html.ws-cursor-on .field select { cursor: pointer; }
     column-gap: clamp(40px, 5vw, 88px);
   }
 }
+
+/* The compact menu exposes all primary destinations on phones. */
+.main-navigation{display:flex;align-items:center;gap:clamp(16px,2.4vw,30px)}
+.mobile-menu{display:none;position:relative}.mobile-menu summary{list-style:none;display:grid;place-items:center;height:44px;width:38px;cursor:pointer}.mobile-menu summary::-webkit-details-marker{display:none}.menu-glyph{width:19px;height:12px;border-block:2px solid var(--fg);position:relative}.menu-glyph::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:2px solid var(--fg)}
+.mobile-menu>div{position:absolute;top:calc(100% + 10px);right:-72px;min-width:185px;background:var(--surface);border:1px solid var(--fg);box-shadow:4px 4px 0 var(--border-mid);padding:4px 12px}.mobile-menu a{display:block;padding:12px 4px;text-decoration:none;color:var(--fg);font-weight:600}.mobile-menu a+a{border-top:1px solid var(--border-soft)}
+.services-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,44px)}
+.service-entry{border-top:1px solid var(--border-mid);padding-top:18px}.service-entry h3{font-size:clamp(23px,2.5vw,34px);line-height:1.12;letter-spacing:-.04em}.service-entry p{font-size:16px;line-height:1.55;margin:12px 0;color:var(--text-eyebrow);max-width:43ch}.service-entry a,.about-voice-link{font-weight:600;text-decoration:underline;text-underline-offset:4px}.about-voice-link{display:inline-block;margin-top:12px}
+@media(max-width:760px){.mobile-menu{display:block}.main-navigation{gap:6px}.main-navigation .ws-btn{padding:10px 12px!important}.services-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:510px){.services-overview{grid-template-columns:1fr}}
+@media(max-width:374px){.main-navigation{gap:2px}.main-navigation .ws-btn{padding:9px 8px!important;font-size:11px!important}.mobile-menu summary{width:31px}}

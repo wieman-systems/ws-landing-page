@@ -36,7 +36,7 @@ function CallPlayer({ call }: { call: Call }) {
 
   return (
     <div className={styles.player}>
-      <audio ref={audio} src={`/audio/voice-agents/${call.id}.wav`} preload="none"
+      <audio ref={audio} src={`/audio/voice-agents/${call.id}.mp3`} preload="none"
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onTimeUpdate={() => setElapsed(audio.current?.currentTime ?? 0)}
         onEnded={() => { setPlaying(false); setElapsed(0); }}

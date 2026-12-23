@@ -117,12 +117,12 @@ export function failure(e:unknown) {
   const res=response({error:checkoutGuidance(code)?.message||messages[status]||'Request failed.',code},status);
   if(err.orderCookie)attachOrderCookie(res,err.orderCookie);return res;
 }
-export async function rateLimit(req:NextRequest,kind:string,max=8) {
+export async function rateLimit(req:NextRequest,kind:string,max=8,windowSeconds=3600) {
   const {url,key}=databaseSettings();
   // Store only a salted digest; Vercel overwrites x-real-ip at its edge.
   const ip=req.headers.get('x-real-ip')||'unknown';
   const bucket=createHash('sha256').update(`${key}:${kind}:${ip}`).digest('hex');
-  const r=await fetch(`${url}/rest/v1/rpc/os_commerce_rate_limit`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({bucket_key:bucket,max_hits:max,window_seconds:3600}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const r=await fetch(`${url}/rest/v1/rpc/os_commerce_rate_limit`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({bucket_key:bucket,max_hits:max,window_seconds:windowSeconds}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw new CommerceError(503,'rate_store','Service unavailable.');
   if(await r.json()!==true)throw new CommerceError(429,'rate_limited','Too many requests.');
 }

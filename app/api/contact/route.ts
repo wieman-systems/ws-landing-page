@@ -69,10 +69,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
+  const body: Record<string, unknown> | null = await req.json().catch(() => null);
+  if (body === null) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 

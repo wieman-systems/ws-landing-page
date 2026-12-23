@@ -280,14 +280,17 @@ export function createCommerce(options: {
     throw new CommerceError(409, settled.order.status === "paid" ? "recover_paid_order" : "checkout_already_complete");
   }
   return {
-    async createCheckout(input: { tierId: string; email: string; acceptedTerms: boolean; orderCookie?: string }) {
+    async createCheckout(
+      input: { tierId: string; email: string; acceptedTerms: boolean; orderCookie?: string },
+      beforeCreate?: (email: string, tierId: string) => Promise<void>,
+    ) {
       if (input.acceptedTerms !== true) throw new CommerceError(400, "terms_required");
       const email = emailAddress(input.email);
       const tier = offer.tiers.find((t) => t.id === input.tierId);
       if (!tier) throw new CommerceError(400, "invalid_tier");
       let order: Order | null = null;
       let cookie = input.orderCookie;
-      if (cookie) {
+      if (cookie !== undefined) {
         try {
           order = await authenticate(cookie);
           if (order.status !== "pending") throw new CommerceError(409, order.status === "paid" ? "recover_paid_order" : order.status === "refunded" ? "order_refunded" : "order_disputed");
@@ -325,6 +328,7 @@ export function createCommerce(options: {
           if (!price || price.id !== component.stripe_price_id || !price.active || price.type !== "one_time" || price.unit_amount !== component.amount_cents || price.currency !== component.currency || price.livemode !== livemode ||
             (taxMode === "automatic" && price.tax_behavior !== "exclusive")) throw new CommerceError(503, "stripe_price_configuration_mismatch");
         }));
+        await beforeCreate?.(email, tier.id);
         const value = secret(); const id = randomUUID(); const timestamp = new Date(now()).toISOString();
         cookie = `${id}.${value}`;
         order = await store.create({

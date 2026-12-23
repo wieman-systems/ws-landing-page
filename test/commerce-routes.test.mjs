@@ -39,6 +39,8 @@ function fixture(t) {
   const prior = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]])); Object.assign(process.env, env);
   const oldFetch = globalThis.fetch; const oldError = console.error; const logs = []; const calls = []; const orders = new Map(); const sessions = new Map(); const charges = new Map(); const notifications = new Map();
   const controls = { storageStatus: 200, storageType: 'application/zip', storageSize: '128', storageThrow: false, mailThrow: false, mailStatus: 200, lookupThrow: false, notificationAckThrow: false };
+  const buckets = new Map();
+  controls.elapsedSeconds = 0;
   const zip = Buffer.alloc(128); zip.write('PK'); globalThis.__commerceAfter = [];
   console.error = (...args) => logs.push(args.join(' '));
   globalThis.fetch = async (rawUrl, init = {}) => {
@@ -48,7 +50,15 @@ function fixture(t) {
       if (controls.storageThrow) throw new Error('Sensitive storage error');
       return new Response(init.method === 'HEAD' ? null : zip, { status: controls.storageStatus, headers: { 'Content-Type': controls.storageType, 'Content-Length': controls.storageSize } });
     }
-    if (url.pathname.endsWith('/rpc/os_commerce_rate_limit')) return json(true);
+    if (url.pathname.endsWith('/rpc/os_commerce_rate_limit')) {
+      const { bucket_key, max_hits, window_seconds } = JSON.parse(init.body);
+      let bucket = buckets.get(bucket_key);
+      if (!bucket || controls.elapsedSeconds > bucket.start + window_seconds) {
+        bucket = { start: controls.elapsedSeconds, hits: 0 };
+        buckets.set(bucket_key, bucket);
+      }
+      return json(++bucket.hits <= max_hits);
+    }
     if (url.hostname === 'api.resend.com') { if (controls.mailThrow) throw new Error('Sensitive mail error'); return json({id:'mail_adapter'}, controls.mailStatus); }
     if (url.pathname.startsWith('/v1/prices/')) {
       const id = url.pathname.split('/').at(-1); return json({ id, active: true, type: 'one_time', unit_amount: id === 'price_selfserve' ? 79900 : id === 'price_assistance' ? 170000 : 249900, currency: 'usd', livemode: false, tax_behavior: 'exclusive' });
@@ -150,6 +160,28 @@ test('valid checkout sets a secure capability cookie, uses server prices, and re
   assert.ok(!JSON.stringify(body).includes(f.env.OS_COMMERCE_SECRET_KEY)); assert.ok(!JSON.stringify(body).includes(result.cookie));
 });
 
+test('concurrent first checkouts create one order and allow its cookie to resume', async (t) => {
+  const f = fixture(t);
+  const body = { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true };
+  const responses = await Promise.all([
+    checkoutRoute.POST(f.request('checkout', body)),
+    checkoutRoute.POST(f.request('checkout', { ...body, email: ' Buyer@EXAMPLE.com ' })),
+  ]);
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 429]);
+  const blocked = responses.find(r => r.status === 429);
+  assert.equal(blocked.headers.get('set-cookie'), null);
+  assert.equal((await blocked.json()).code, 'rate_limited');
+  const first = responses.find(r => r.status === 200);
+  const cookie = first.cookies.get('wo_order').value;
+  const retry = await checkoutRoute.POST(f.request('checkout', body, { cookie }));
+  assert.equal(retry.status, 200);
+  assert.deepEqual(await retry.json(), await first.json());
+  assert.equal(f.orders.size, 1);
+  assert.equal(f.sessions.size, 1);
+  const other = await checkoutRoute.POST(f.request('checkout', { ...body, email: 'another@example.com' }));
+  assert.equal(other.status, 200);
+});
+
 test('stale checkout capability receives actionable recovery guidance without renewing the cookie', async (t) => {
   const f = fixture(t); const created = await f.create(); f.pay(created); created.order.access_hash = '0'.repeat(64);
   const res = await checkoutRoute.POST(f.request('checkout', { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true }, { cookie: created.cookie }));
@@ -160,6 +192,7 @@ test('stale checkout capability receives actionable recovery guidance without re
 
 test('verified refunded reset clears only the browser cookie and requires a separate fresh terms checkout', async (t) => {
   const f = fixture(t); const created = await f.create(); f.pay(created); created.order.status = 'refunded';
+  f.controls.elapsedSeconds = 61; // The original checkout's one-minute window has passed.
   const body = { tierId: 'self-serve', email: 'buyer@example.com', acceptedTerms: true };
   const blocked = await checkoutRoute.POST(f.request('checkout', body, { cookie: created.cookie }));
   assert.equal(blocked.status, 409); assert.equal((await blocked.json()).code, 'order_refunded');

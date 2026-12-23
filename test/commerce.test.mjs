@@ -319,7 +319,7 @@ test('malformed or unknown cookie never becomes a new checkout or reset credenti
   const f = fixture();
   for (const cookie of ['', 'malformed', `${randomUUID()}.${'a'.repeat(43)}`]) {
     await assert.rejects(f.service.authorizeRefundedPurchaseReset(cookie), code('order_access_required'));
-    if (cookie) await assert.rejects(f.checkout({ orderCookie: cookie }), error => error.code === 'order_access_required' && !error.orderCookie);
+    await assert.rejects(f.checkout({ orderCookie: cookie }), error => error.code === 'order_access_required' && !error.orderCookie);
   }
   assert.equal(f.orders.size, 0); assert.equal(f.calls.newSessions, 0);
 });

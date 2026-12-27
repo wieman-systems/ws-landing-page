@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useSyncExternalStore } from "react";
+import { useInquiry } from "@/components/useInquiry";
 import Link from "next/link";
 import Header from "@/components/Header";
 import ClosingBlock from "@/components/ClosingBlock";
@@ -59,6 +60,7 @@ function Field({
       {textarea ? (
         <textarea
           id={id}
+          maxLength={5000}
           rows={rows}
           value={value}
           placeholder={placeholder}
@@ -68,6 +70,7 @@ function Field({
       ) : (
         <input
           id={id}
+          maxLength={type === "email" ? 254 : 120}
           type={type}
           value={value}
           placeholder={placeholder}
@@ -92,8 +95,7 @@ export default function Apply() {
     notes: "",
   });
   const [sent, setSent] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { submitting, error, notice, edited, deliver } = useInquiry("/api/apply");
   const [hp, setHp] = useState(""); // honeypot
 
   // URL changes are external state. Keep the server snapshot stable while
@@ -101,33 +103,20 @@ export default function Apply() {
   const suggestedTier = useSyncExternalStore(subscribeToLocation, tierFromLocation, () => "Assisted setup" as Tier);
   const selectedTier = form.tier || suggestedTier;
 
-  const upd = (k: keyof FormState) => (v: string) =>
+  const upd = (k: keyof FormState) => (v: string) => {
+    edited();
     setForm((f) => ({ ...f, [k]: v }));
+  };
 
   const valid = form.name.trim() && /\S+@\S+\.\S+/.test(form.email);
 
   const submit = async () => {
     if (!valid || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/apply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, tier: selectedTier, company_website: hp }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || "Something went wrong. Please try again.");
-      }
+    const received = await deliver({ ...form, tier: selectedTier, company_website: hp });
+    setHp("");
+    if (received) {
       setSent(true);
       window.scrollTo({ top: 0 });
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Something went wrong. Please try again."
-      );
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -353,8 +342,9 @@ export default function Apply() {
                     >
                       {submitting ? "Sending…" : "Send setup question"}
                     </button>
+                    {notice && <p role="status">{notice}</p>}
                     {error && (
-                      <p
+                      <p role="alert"
                         style={{
                           marginTop: 14,
                           fontFamily: "var(--font-mono), monospace",
@@ -363,7 +353,7 @@ export default function Apply() {
                           color: "var(--danger)",
                         }}
                       >
-                        {error}
+                        {error} <a href="mailto:caleb@wiemansystems.com">Email us directly</a>.
                       </p>
                     )}
                     <p

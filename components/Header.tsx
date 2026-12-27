@@ -43,12 +43,12 @@ export default function Header({ onBook, cta }: HeaderProps) {
       }}
     >
       <div
+        className="ws-header-bar"
         style={{
           height: 74,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "0 clamp(18px, 2.2vw, 34px)",
         }}
       >
         {/* Logo — links home; on the home page it just smooth-scrolls to top. */}
@@ -61,10 +61,10 @@ export default function Header({ onBook, cta }: HeaderProps) {
             }
           }}
           aria-label="Wieman Systems home"
+          className="ws-home-link"
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 12,
             textDecoration: "none",
           }}
         >
@@ -111,8 +111,7 @@ export default function Header({ onBook, cta }: HeaderProps) {
           <Link
             href="/wieman-os"
             data-cursor
-            // The 74px bar is at capacity on phones, so this link is
-            // desktop-only; mobile reaches the product via the homepage band.
+            // The compact menu also links to this destination on phones.
             className={`ws-nav hide-mobile${pathname?.startsWith("/wieman-os") ? " is-active" : ""}`}
           >
             Wieman OS
@@ -140,7 +139,6 @@ export default function Header({ onBook, cta }: HeaderProps) {
             <MagneticLink
               variant="solid-dark"
               href={cta.href}
-              style={{ padding: "11px 22px", fontSize: 12, letterSpacing: "0.1em" }}
             >
               {cta.shortLabel ? (
                 <>
@@ -155,7 +153,6 @@ export default function Header({ onBook, cta }: HeaderProps) {
             <MagneticButton
               variant="solid-dark"
               onClick={onBook}
-              style={{ padding: "11px 22px", fontSize: 12, letterSpacing: "0.1em" }}
             >
               Book a call
             </MagneticButton>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useInquiry } from "./useInquiry";
 import Plus from "./Plus";
 
 interface BookModalProps {
@@ -16,6 +17,7 @@ interface FormState {
 }
 
 function Field({
+  field,
   label,
   type = "text",
   textarea,
@@ -23,6 +25,7 @@ function Field({
   onChange,
   placeholder,
 }: {
+  field: keyof FormState;
   label: string;
   type?: string;
   textarea?: boolean;
@@ -30,11 +33,14 @@ function Field({
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
+  const id = useId();
+  const required = field === "name" || field === "email";
   return (
     <div className="field" style={{ marginBottom: 22 }}>
-      <label style={{ fontFamily: "var(--font-mono), monospace" }}>{label}</label>
+      <label htmlFor={id} style={{ fontFamily: "var(--font-mono), monospace" }}>{label}</label>
       {textarea ? (
         <textarea
+          id={id} name={field} maxLength={5000}
           rows={3}
           value={value}
           placeholder={placeholder}
@@ -43,6 +49,8 @@ function Field({
         />
       ) : (
         <input
+          id={id} name={field} required={required} maxLength={field === "email" ? 254 : 120}
+          autoComplete={field === "company" ? "organization" : field}
           type={type}
           value={value}
           placeholder={placeholder}
@@ -63,28 +71,30 @@ export default function BookModal({ open, onClose }: BookModalProps) {
   });
   const [sent, setSent] = useState(false);
   const [btnH, setBtnH] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hp, setHp] = useState(""); // honeypot
-
-  const upd = (k: keyof FormState) => (v: string) =>
+  const { submitting, error, notice, edited, deliver } = useInquiry("/api/contact");
+  const [hp, setHp] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const upd = (k: keyof FormState) => (v: string) => {
+    edited();
     setForm((f) => ({ ...f, [k]: v }));
+  };
+  const dismiss = () => { setSent(false); onClose(); };
 
   useEffect(() => {
-    if (!open) {
-      const id = setTimeout(() => {
-        setSent(false);
-        setError(null);
-        setSubmitting(false);
-      }, 200);
-      return () => clearTimeout(id);
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const element = dialog.current;
+    if (!open || !element) return;
+    const trigger = document.activeElement;
+    element.showModal();
+    element.querySelector<HTMLElement>('input[name="name"]')?.focus();
+    return () => {
+      element.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && sent) dialog.current?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.focus();
+  }, [open, sent]);
 
   if (!open) return null;
 
@@ -93,38 +103,36 @@ export default function BookModal({ open, onClose }: BookModalProps) {
 
   const submit = async () => {
     if (!valid || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, company_website: hp }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error || "Something went wrong. Please try again.");
-      }
+    const received = await deliver({ ...form, company_website: hp });
+    setHp("");
+    if (received) {
+      setForm({ name: "", email: "", company: "", need: "" });
       setSent(true);
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Something went wrong. Please try again."
-      );
-    } finally {
-      setSubmitting(false);
     }
   };
 
   return (
-    <div
+    <dialog
+      ref={dialog}
+      aria-label="Book a call"
+      onKeyDown={event => {
+        if (event.key !== "Tab") return;
+        const fields = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+          'button:enabled, input:not([tabindex="-1"]), textarea, a[href]'
+        ));
+        const first = fields[0], last = fields[fields.length-1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }}
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}
       className="modal-backdrop"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) dismiss();
       }}
     >
       <div className="modal-panel">
         <button
-          onClick={onClose}
+          onClick={dismiss}
           aria-label="Close"
           style={{
             position: "absolute",
@@ -144,7 +152,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
         </button>
 
         {sent ? (
-          <div style={{ padding: "56px 40px", textAlign: "center" }}>
+          <div role="status" style={{ padding: "56px 40px", textAlign: "center" }}>
             <Plus
               size={22}
               opacity={0.6}
@@ -182,7 +190,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
               Response time: within 24 hours.
             </div>
             <button
-              onClick={onClose}
+              onClick={dismiss}
               onMouseEnter={() => setBtnH(true)}
               onMouseLeave={() => setBtnH(false)}
               style={{
@@ -203,7 +211,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
             </button>
           </div>
         ) : (
-          <div style={{ padding: "clamp(28px, 5vw, 40px)" }}>
+          <form onSubmit={(event) => { event.preventDefault(); void submit(); }} style={{ padding: "clamp(28px, 5vw, 40px)" }}>
             <div
               className="eyebrow"
               style={{
@@ -238,6 +246,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
             </p>
             <Field
               label="Name"
+              field="name"
               value={form.name}
               onChange={upd("name")}
               placeholder="Your name"
@@ -245,12 +254,14 @@ export default function BookModal({ open, onClose }: BookModalProps) {
             <Field
               label="Work email"
               type="email"
+              field="email"
               value={form.email}
               onChange={upd("email")}
               placeholder="you@company.com"
             />
             <Field
               label="Company"
+              field="company"
               value={form.company}
               onChange={upd("company")}
               placeholder="Company name"
@@ -258,6 +269,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
             <Field
               label="What should run itself?"
               textarea
+              field="need"
               value={form.need}
               onChange={upd("need")}
               placeholder="Describe the manual work…"
@@ -282,7 +294,7 @@ export default function BookModal({ open, onClose }: BookModalProps) {
             <div style={{ marginTop: 28 }}>
               <button
                 disabled={!valid || submitting}
-                onClick={submit}
+                type="submit"
                 style={{
                   width: "100%",
                   fontFamily: "var(--font-display), sans-serif",
@@ -301,8 +313,9 @@ export default function BookModal({ open, onClose }: BookModalProps) {
               >
                 {submitting ? "Sending…" : "Request a call"}
               </button>
+              {notice && <p role="status">{notice}</p>}
               {error && (
-                <p
+                <p role="alert"
                   style={{
                     marginTop: 14,
                     fontFamily: "var(--font-mono), monospace",
@@ -311,13 +324,13 @@ export default function BookModal({ open, onClose }: BookModalProps) {
                     color: "var(--danger)",
                   }}
                 >
-                  {error}
+                  {error} <a href="mailto:caleb@wiemansystems.com">Email us directly</a>.
                 </p>
               )}
             </div>
-          </div>
+          </form>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

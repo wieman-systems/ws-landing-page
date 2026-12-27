@@ -80,8 +80,12 @@ export async function POST(req: NextRequest) {
   const need = String(body.need ?? "").trim();
   const honeypot = String(body.company_website ?? "").trim();
 
-  // Honeypot: a bot filled the hidden field — pretend success, send nothing.
-  if (honeypot) return NextResponse.json({ ok: true });
+  if (honeypot) return NextResponse.json(
+    { ok: false, code: "autofill", error: "Check autofill and try again." }, { status: 422 }
+  );
+  const requestId = typeof body.requestId === "string" &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(body.requestId)
+      ? body.requestId : crypto.randomUUID();
 
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
     return NextResponse.json(
@@ -127,8 +131,9 @@ Email: ${email}${company ? `\nCompany: ${company}` : ""}${need ? `\n\nWhat shoul
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(10000),
       headers: {
+        "Idempotency-Key": "contact-" + requestId,
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
@@ -142,9 +147,9 @@ Email: ${email}${company ? `\nCompany: ${company}` : ""}${need ? `\n\nWhat shoul
       }),
     });
 
-    if (!res.ok) {
-      const detail = await res.text();
-      console.error("Resend API error", res.status, detail);
+    const receipt = res.ok && !res.redirected ? await res.json().catch(() => null) : null;
+    if (!res.ok || typeof receipt?.id !== "string" || !receipt.id.trim()) {
+      console.error("contact_delivery_rejected", res.status, requestId);
       return NextResponse.json(
         { error: "Could not send your message. Please email us directly." },
         { status: 502 }
@@ -152,8 +157,8 @@ Email: ${email}${company ? `\nCompany: ${company}` : ""}${need ? `\n\nWhat shoul
     }
 
     return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Contact send failed", err);
+  } catch {
+    console.error("contact_delivery_unavailable", requestId);
     return NextResponse.json(
       { error: "Could not send your message. Please email us directly." },
       { status: 502 }

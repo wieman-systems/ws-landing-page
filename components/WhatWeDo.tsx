@@ -14,7 +14,7 @@ const services = [
 export default function WhatWeDo() {
   return <section id="services" style={{ borderTop: "1px solid var(--fg)", scrollMarginTop: 74 }}>
     <div className="ws-wrap" style={{ padding: "clamp(64px,9vw,112px) var(--gutter)" }}>
-      <SectionHead index="01" label="What we do" title="From the first inquiry to the finished job." />
+      <SectionHead index="04" label="Other services" title="Beyond Wieman OS." />
       <div className="services-overview">{services.map((service, i) =>
         <Reveal key={service.title} className="service-entry" delay={(i % 3) * 0.06}>
           <h3>{service.title}</h3><p>{service.detail}</p>

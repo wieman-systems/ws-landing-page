@@ -11,12 +11,12 @@ const SECTION_MASK =
   "linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)";
 
 const tasks = [
-  "Copying data between tools",
-  "Compiling weekly and monthly reports",
-  "Chasing approvals, statuses, and sign-offs",
-  "Reconciling spreadsheets and records",
-  "Tagging and routing inbound requests",
-  "Updating dashboards by hand",
+  ["Which clients need a follow-up?", "Pipeline"],
+  ["What’s on my list today?", "Tasks"],
+  ["What meetings are coming up?", "Google Calendar"],
+  ["Which messages need a reply?", "Gmail"],
+  ["Which invoices are still open?", "Stripe"],
+  ["How much came in?", "Stripe · USD"],
 ];
 
 export default function StopDoing() {
@@ -87,9 +87,9 @@ export default function StopDoing() {
         }}
       >
         <SectionHead
-          index="03"
-          label="Stop doing by hand"
-          title="If your team still does this manually, it is a system we can build."
+          index="02"
+          label="Inside Wieman OS"
+          title="Your daily checklist."
           maxTitle={880}
           dark
         />
@@ -101,7 +101,7 @@ export default function StopDoing() {
             <div className="stop-rail__fill" ref={railFillRef} style={{ background: "var(--fg-inverse)" }} />
           </div>
           <div className="stop-grid">
-            {tasks.map((task, i) => (
+            {tasks.map(([task, source], i) => (
               <div className="stop-row" key={i} style={{ borderTopColor: "rgba(var(--ink-inverse-rgb), 0.16)" }}>
                 <span
                   style={{
@@ -128,7 +128,7 @@ export default function StopDoing() {
                 </span>
                 <ScrambleText
                   className="stop-tag"
-                  text="→ AUTOMATED"
+                  text={source}
                   style={{
                     fontFamily: "var(--font-mono), monospace",
                     fontSize: 10,

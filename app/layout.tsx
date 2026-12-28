@@ -20,22 +20,24 @@ const spaceMono = Space_Mono({
   weight: ["400", "700"],
 });
 
+const title = "Wieman OS — Operations Software for Solo Service Founders";
+const description =
+  "Track client follow-ups, open invoices, and daily tasks in one private console. Wieman OS is an operations platform built by Wieman Systems, LLC.";
+
 export const metadata: Metadata = {
-  title: "Wieman Systems — Custom AI Systems",
-  description:
-    "Wieman Systems designs, builds, and runs intelligent automation and data systems — turning months of manual work into workflows that run themselves.",
+  title,
+  description,
   openGraph: {
-    title: "Wieman Systems — Custom AI Systems",
-    description:
-      "Custom AI systems, automation, and intelligent dashboards for businesses of all kinds.",
+    title,
+    description,
     url: "https://www.wiemansystems.com",
     siteName: "Wieman Systems",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Wieman Systems — Custom AI Systems",
-    description: "Custom AI systems that do your team's busywork for you.",
+    title,
+    description,
   },
   // Serve on www (apex 308-redirects to www); keep canonical + metadataBase on the
   // same host so search/social don't split signal between apex and www.
@@ -52,8 +54,8 @@ const ORG_JSONLD = {
   email: "caleb@wiemansystems.com",
   logo: "https://www.wiemansystems.com/icon.png",
   founder: { "@type": "Person", name: "Caleb Wieman" },
-  description:
-    "Wieman Systems designs, builds, and runs custom AI systems, automation, and intelligent dashboards.",
+  legalName: "Wieman Systems, LLC",
+  description: "Wieman Systems builds Wieman OS, a private operations platform for solo service founders.",
 };
 
 export const viewport: Viewport = {

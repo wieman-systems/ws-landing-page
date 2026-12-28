@@ -106,16 +106,17 @@ export default function Header({ onBook, cta }: HeaderProps) {
 
         {/* Nav + CTA */}
         <nav aria-label="Main navigation" className="main-navigation">
-          <Link href="/voice-agents" data-cursor aria-current={pathname === "/voice-agents" ? "page" : undefined}
-            className={`ws-nav hide-mobile${pathname === "/voice-agents" ? " is-active" : ""}`}>Voice agents</Link>
           <Link
             href="/wieman-os"
+            aria-current={pathname === "/wieman-os" ? "page" : undefined}
             data-cursor
             // The compact menu also links to this destination on phones.
             className={`ws-nav hide-mobile${pathname?.startsWith("/wieman-os") ? " is-active" : ""}`}
           >
             Wieman OS
           </Link>
+          <Link href="/voice-agents" data-cursor aria-current={pathname === "/voice-agents" ? "page" : undefined}
+            className={`ws-nav hide-mobile${pathname === "/voice-agents" ? " is-active" : ""}`}>Voice agents</Link>
           <Link
             href="/about"
             data-cursor
@@ -128,9 +129,9 @@ export default function Header({ onBook, cta }: HeaderProps) {
             onKeyDown={event => { if (event.key === "Escape" && menu.current) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); } }}>
             <summary aria-label="Site menu"><span className="menu-glyph" aria-hidden="true" /></summary>
             <div onClick={() => { if (menu.current) menu.current.open = false; }}>
-              <Link href="/voice-agents">Voice agents</Link>
-              <Link href="/#services">Services</Link>
               <Link href="/wieman-os">Wieman OS</Link>
+              <Link href="/voice-agents">Voice agents</Link>
+              <Link href="/#services">Other services</Link>
               <Link href="/about">About</Link>
             </div>
           </details>
@@ -151,7 +152,7 @@ export default function Header({ onBook, cta }: HeaderProps) {
             </MagneticLink>
           ) : (
             <MagneticButton
-              variant="solid-dark"
+              variant={pathname === "/" ? "outline-dark" : "solid-dark"}
               data-cta="header_book" onClick={onBook}
             >
               Book a call

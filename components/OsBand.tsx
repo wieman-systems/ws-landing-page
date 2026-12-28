@@ -12,12 +12,6 @@ const SECTION_MASK =
 
 const PROOF = ["One private console", "Your provider accounts", "One-time purchase"];
 
-/**
- * Compact Wieman OS product band on the homepage — sits between the hero and
- * WhatWeDo. Deliberately unnumbered: the 01–04 section indices are a sequence
- * and this band lives outside it. One strong CTA to /wieman-os plus a quiet
- * trial link; the apply funnel is reached from the product page, not here.
- */
 export default function OsBand() {
   return (
     <section
@@ -56,7 +50,7 @@ export default function OsBand() {
                 display: "inline-block",
               }}
             />
-            <ScrambleText text="Our product" />
+            <ScrambleText text="Live demo" />
           </div>
           <h2
             style={{
@@ -70,7 +64,7 @@ export default function OsBand() {
               maxWidth: 760,
             }}
           >
-            One console for your service business.
+            Who needs a follow-up today?
           </h2>
           <p
             style={{
@@ -82,9 +76,9 @@ export default function OsBand() {
               marginTop: 18,
             }}
           >
-            Keep client follow-ups, open invoices, and today&rsquo;s work together.
-            Wieman OS is a private console for solo agency, software, and
-            automation founders, installed in your own hosting accounts.
+            Open the demo to walk through a sample business. Check the client
+            pipeline, review outstanding invoices, and see what&rsquo;s on the
+            task list. The demo uses sample data and scripted AI responses.
           </p>
         </Reveal>
 
@@ -126,15 +120,15 @@ export default function OsBand() {
             }}
           >
             <MagneticLink
-              variant="outline-dark"
-              data-cta="os_overview" href="/wieman-os"
+              variant="solid-dark"
+              data-cta="os_demo" href={TRIAL_URL}
               style={{ letterSpacing: "0.16em" }}
             >
-              See Wieman OS
+              Explore the demo
               <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
             </MagneticLink>
             <a
-              data-cta="os_demo" href={TRIAL_URL}
+              data-cta="os_overview" href="/wieman-os"
               data-cursor
               style={{
                 fontFamily: "var(--font-mono), monospace",
@@ -146,7 +140,7 @@ export default function OsBand() {
                 padding: 4,
               }}
             >
-              Explore the demo
+              See product details
             </a>
           </div>
         </Reveal>

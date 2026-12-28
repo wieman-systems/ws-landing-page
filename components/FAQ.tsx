@@ -11,24 +11,24 @@ const SECTION_MASK =
 
 const faqs = [
   {
-    q: "What kind of work can you automate?",
-    a: "If it's repetitive and spread across your tools — reporting, data entry, approvals, reconciliation, routing requests — it's usually a candidate. We build around your real workflow, not a template.",
+    q: "Who is Wieman OS for?",
+    a: "Solo founders running a service business, including agencies, software businesses, and automation shops. Each installation is a private console for one business.",
   },
   {
-    q: "Where does my data live, and is it secure?",
-    a: "Your data stays in your own accounts and infrastructure. We build on the tools and cloud you already trust, with least-privilege access — we don't resell it or train models on it.",
+    q: "What comes with the software?",
+    a: "You get a licensed source package with a client pipeline and task list. You choose which supported accounts to connect. Stripe reporting covers USD only.",
   },
   {
-    q: "Does my team need to be technical to use it?",
-    a: "No. We build around your existing workflow, so your team keeps working the way they already do — the automation just runs underneath.",
+    q: "Where does my data live?",
+    a: "Your installation stores data in your own database. If you use the AI copilot, it sends relevant conversation and records to your AI provider.",
   },
   {
-    q: "How long until the first system is live?",
-    a: "Most first builds go live in roughly 2–4 weeks, but that's a typical range, not a guarantee — actual timing depends on scope, access, and how fast we get what we need from you. We start with a short mapping phase so you see the plan, and the agreed timeline, before anything is built.",
+    q: "Can I get help installing it?",
+    a: "Yes. Assisted setup includes help with installation. You still create your accounts and authorize the connections.",
   },
   {
-    q: "What does it cost?",
-    a: "Every engagement is scoped and priced up front: you approve a written proposal with a fixed price for a defined scope before any work begins. If the scope changes, we agree the change — and any cost — in writing first, so you never get a surprise invoice.",
+    q: "Is there a monthly subscription?",
+    a: "Wieman OS is a one-time purchase. You pay your providers separately for hosting, database services, AI usage, and any optional services.",
   },
 ];
 
@@ -54,7 +54,7 @@ export default function FAQ() {
           padding: "clamp(72px, 11vh, 128px) var(--gutter)",
         }}
       >
-        <SectionHead index="04" label="FAQ" title="Questions, answered." />
+        <SectionHead index="03" label="FAQ" title="Before you install Wieman OS." />
 
         <div className="faq-grid">
           <div className="faq-list">

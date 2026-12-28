@@ -24,12 +24,17 @@ export default function Home() {
       <main>
         <Hero onBook={onBook} />
         <OsBand />
-        <WhatWeDo />
-        <IntegrationsStrip />
         <HowWeWork />
         <StopDoing />
         <FAQ />
-        <ClosingBlock onBook={onBook} />
+        <WhatWeDo />
+        <IntegrationsStrip />
+        <ClosingBlock
+          onBook={onBook}
+          eyebrow="Wieman OS"
+          title="See how Wieman OS fits your workday."
+          cta={{ label: "Explore Wieman OS", href: "/wieman-os" }}
+        />
       </main>
       <BookModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </>

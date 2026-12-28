@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
+import Analytics from "@/components/Analytics";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
 import { applyPageTheme } from "@/lib/page-theme";
@@ -77,6 +78,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSONLD) }}
         />
+        <Analytics />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

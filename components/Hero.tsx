@@ -147,7 +147,7 @@ export default function Hero({ onBook }: HeroProps) {
         <div ref={heroBtnRef} style={{ display: "inline-flex" }}>
           <MagneticButton
             variant="outline-dark"
-            onClick={onBook}
+            data-cta="hero_book" onClick={onBook}
             style={{ letterSpacing: "0.16em" }}
           >
             Book a call

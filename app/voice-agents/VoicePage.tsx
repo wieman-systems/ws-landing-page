@@ -101,8 +101,8 @@ export default function VoicePage() {
             <p className={styles.kicker}>AI voice agents</p>
             <h1>A receptionist for <em>your front desk.</em></h1>
             <p className={styles.lead}>When your team is with a customer, the next caller can still get a quote, book a visit or reach the right person.</p>
-            <a className={styles.listen} href="#listen">Explore the call demo <span aria-hidden="true">↓</span></a>
-            <button type="button" className={styles.consult} onClick={open}>Talk through your phone setup</button>
+            <a className={styles.listen} data-cta="voice_demo" href="#listen">Explore the call demo <span aria-hidden="true">↓</span></a>
+            <button type="button" className={styles.consult} data-cta="voice_consult" onClick={open}>Talk through your phone setup</button>
           </div>
           <CallDesk />
         </div>

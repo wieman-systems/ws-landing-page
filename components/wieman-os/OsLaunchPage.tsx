@@ -48,8 +48,8 @@ export default function OsLaunchPage() {
             <div className={styles.heroBottom}>
               <p className={styles.heroCopy}>You run the business.<br />This is where you see it.<span>Clients, follow-ups, revenue, and daily work. One private console, installed in accounts you control.</span></p>
               <div className={styles.heroActions}>
-                <a className={styles.button} href={TRIAL_URL}>Explore the live demo <Arrow diagonal /></a>
-                <a className={styles.textLink} href="#pricing">Own your console from {formatUsd(WIEMAN_OS_OFFER.tiers[0].amountCents)} <Arrow /></a>
+                <a className={styles.button} data-cta="os_demo" href={TRIAL_URL}>Explore the live demo <Arrow diagonal /></a>
+                <a className={styles.textLink} data-cta="os_pricing" href="#pricing">Own your console from {formatUsd(WIEMAN_OS_OFFER.tiers[0].amountCents)} <Arrow /></a>
                 <span className={styles.fineLabel}>Demo uses sample data. No card required.</span>
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function OsLaunchPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img key={view.image} src={`/assets/wieman-os/${view.image}.jpg`} alt={view.alt} width="1366" height="900" className={styles.productImage} fetchPriority={activeView === 0 ? "high" : "auto"} />
               </div>
-              <div className={styles.stageFooter}><span>ACTUAL PRODUCT · SAMPLE DATA{view.id === "revenue" ? " · SCRIPTED AI" : ""}</span><a href={TRIAL_URL}>Open interactive demo <Arrow diagonal /></a></div>
+              <div className={styles.stageFooter}><span>ACTUAL PRODUCT · SAMPLE DATA{view.id === "revenue" ? " · SCRIPTED AI" : ""}</span><a data-cta="os_demo" href={TRIAL_URL}>Open interactive demo <Arrow diagonal /></a></div>
             </div>
             <div className={styles.viewSelector} role="group" aria-label="Choose a product view">
               {views.map((item, index) => <button key={item.id} type="button" aria-pressed={activeView === index} aria-controls="os-view-description" onClick={() => setActiveView(index)} className={activeView === index ? styles.viewActive : ""}><span className={styles.viewNumber}>0{index + 1}</span><span>{item.name}</span><Arrow /></button>)}
@@ -94,7 +94,7 @@ export default function OsLaunchPage() {
           <div className={styles.wrap}>
             <div className={styles.sectionLabel}><span>02 / Built to be yours</span><span aria-hidden="true">+</span></div>
             <div className={styles.ownershipGrid}>
-              <div><h2 id="ownership-title">Your stack.<br />Your keys.<br /><span>Your call.</span></h2><p>Buy the software. Run it in your accounts. Keep using the version you receive.</p><Link className={styles.darkLink} href="/wieman-os/setup#fit-check">Check your setup fit <Arrow /></Link></div>
+              <div><h2 id="ownership-title">Your stack.<br />Your keys.<br /><span>Your call.</span></h2><p>Buy the software. Run it in your accounts. Keep using the version you receive.</p><Link className={styles.darkLink} data-cta="os_fit" href="/wieman-os/setup#fit-check">Check your setup fit <Arrow /></Link></div>
               <div className={styles.ownershipDiagram}>
                 <div className={styles.diagramHeader}><span>INSTALLATION / OWNERSHIP MAP</span><span aria-hidden="true">↗</span></div>
                 <div className={styles.diagramCore}><span>THE CONSOLE</span><strong>Wieman OS</strong><small>One business. One operator.</small></div>
@@ -115,14 +115,14 @@ export default function OsLaunchPage() {
                 <h3>{tier.name}</h3><p className={styles.tierTagline}>{tier.tagline}</p>
                 <p className={styles.price}><strong>{formatUsd(tier.amountCents)}</strong><span>ONE TIME</span></p>
                 <p className={styles.breakdown}><OfferBreakdown items={tier.lineItems} />.<br />Provider costs and applicable tax are extra.</p>
-                <Link href={`/wieman-os/buy?tier=${tier.id}`} className={styles.button}>{tier.id === "self-serve" ? "Get Self-serve" : "Get Assisted setup"}<Arrow /></Link>
+                <Link data-cta="os_buy" href={`/wieman-os/buy?tier=${tier.id}`} className={styles.button}>{tier.id === "self-serve" ? "Get Self-serve" : "Get Assisted setup"}<Arrow /></Link>
                 <ul>{tier.features.map(feature => <li key={feature}><span aria-hidden="true">+</span>{feature}</li>)}</ul>
-                <Link className={styles.textLink} href={`/wieman-os/apply?tier=${tier.id}`}>Ask a setup question <Arrow diagonal /></Link>
+                <Link className={styles.textLink} data-cta="os_inquiry" href={`/wieman-os/apply?tier=${tier.id}`}>Ask a setup question <Arrow diagonal /></Link>
               </article>)}
             </div>
             <div className={styles.priceNotes}>
               <p><strong>Know the running costs.</strong> Budget approximately $45/month for Vercel Pro and Supabase Pro combined, plus metered AI paid to your provider. Optional services, usage, and taxes can add to that. Check current <a href="https://vercel.com/pricing">Vercel</a> and <a href="https://supabase.com/pricing">Supabase</a> pricing.</p>
-              <p><strong>Check the fit. Keep the choice yours.</strong> Available to U.S. businesses only. One business, one operator. Perpetual use of the delivered version; no resale rights. <Link href="/wieman-os/terms#refunds">14-day full refund policy</Link>. <Link href="/wieman-os/setup#fit-check">Review setup requirements before buying <span aria-hidden="true">↗</span></Link></p>
+              <p><strong>Check the fit. Keep the choice yours.</strong> Available to U.S. businesses only. One business, one operator. Perpetual use of the delivered version; no resale rights. <Link href="/wieman-os/terms#refunds">14-day full refund policy</Link>. <Link data-cta="os_fit" href="/wieman-os/setup#fit-check">Review setup requirements before buying <span aria-hidden="true">↗</span></Link></p>
             </div>
             <div className={styles.installJourney} aria-labelledby="install-title">
               <h3 id="install-title">What happens after you buy?</h3>
@@ -139,7 +139,7 @@ export default function OsLaunchPage() {
         </section>
 
         <section className={styles.closing} aria-labelledby="closing-title">
-          <div className={styles.wrap}><div className={styles.sectionLabel}><span>WIEMAN OS / NEXT MOVE</span><span aria-hidden="true">↙</span></div><h2 id="closing-title">Get your business<br /><span>in view.</span></h2><div className={styles.closingBottom}><p>Open the demo. Take a look around.<br />Decide whether it belongs in your working day.</p><div className={styles.closingActions}><a href={TRIAL_URL} className={styles.button}>Explore the demo <Arrow diagonal /></a><a href="#pricing" className={styles.textLink}>Choose your setup <Arrow /></a></div></div></div>
+          <div className={styles.wrap}><div className={styles.sectionLabel}><span>WIEMAN OS / NEXT MOVE</span><span aria-hidden="true">↙</span></div><h2 id="closing-title">Get your business<br /><span>in view.</span></h2><div className={styles.closingBottom}><p>Open the demo. Take a look around.<br />Decide whether it belongs in your working day.</p><div className={styles.closingActions}><a data-cta="os_demo" href={TRIAL_URL} className={styles.button}>Explore the demo <Arrow diagonal /></a><a data-cta="os_pricing" href="#pricing" className={styles.textLink}>Choose your setup <Arrow /></a></div></div></div>
         </section>
       </main>
       <footer className={styles.footer}><div className={styles.wrap}><Link href="/" className={styles.footerBrand}>WIEMAN SYSTEMS<span>Built with intent. Run on your terms.</span></Link><nav aria-label="Footer"><Link href="/wieman-os/setup">Setup guide</Link><Link href="/wieman-os/terms">Terms</Link><Link href="/wieman-os/privacy">Privacy</Link><Link href="/wieman-os/terms#refunds">Refunds</Link><a href="https://www.instagram.com/wiemansystems/">Instagram <span aria-hidden="true">↗</span></a></nav><span className={styles.copyright}>© {new Date().getFullYear()} Wieman Systems</span></div></footer>

@@ -63,7 +63,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Cookies and analytics",
     body: [
-      "This site uses only what it needs to function and stay secure. If we add analytics or other optional tracking in the future, we will update this policy first.",
+      "When enabled, we use PostHog to count views of selected public pages and clicks on selected buttons and links. We send fixed page and action labels with a random ID that resets on a full page load. PostHog receives standard network information, including your IP address, when your browser connects. Our analytics use no cookies or session recordings and exclude page URLs, form entries, and contact details.",
     ],
   },
   {
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="PRIVACY"
       title="Privacy Policy"
-      lastUpdated="June 16, 2026"
+      lastUpdated="December 28, 2026"
       intro="We collect as little as possible, we never sell it, and your project data stays in your own accounts. Here is exactly how we handle information."
       sections={SECTIONS}
     />

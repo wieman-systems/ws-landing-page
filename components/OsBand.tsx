@@ -127,14 +127,14 @@ export default function OsBand() {
           >
             <MagneticLink
               variant="outline-dark"
-              href="/wieman-os"
+              data-cta="os_overview" href="/wieman-os"
               style={{ letterSpacing: "0.16em" }}
             >
               See Wieman OS
               <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
             </MagneticLink>
             <a
-              href={TRIAL_URL}
+              data-cta="os_demo" href={TRIAL_URL}
               data-cursor
               style={{
                 fontFamily: "var(--font-mono), monospace",

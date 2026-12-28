@@ -152,7 +152,7 @@ export default function Header({ onBook, cta }: HeaderProps) {
           ) : (
             <MagneticButton
               variant="solid-dark"
-              onClick={onBook}
+              data-cta="header_book" onClick={onBook}
             >
               Book a call
             </MagneticButton>

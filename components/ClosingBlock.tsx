@@ -120,7 +120,7 @@ export default function ClosingBlock({
                 <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
               </MagneticLink>
               <button
-                onClick={onBook}
+                data-cta="closing_book" onClick={onBook}
                 data-cursor
                 style={{
                   marginTop: 22,
@@ -141,7 +141,7 @@ export default function ClosingBlock({
           ) : (
             <MagneticButton
               variant="solid-light"
-              onClick={onBook}
+              data-cta="closing_book" onClick={onBook}
               style={{ padding: "15px 30px", letterSpacing: "0.05em" }}
             >
               Book a call

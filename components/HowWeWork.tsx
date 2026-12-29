@@ -59,7 +59,7 @@ export default function HowWeWork() {
             fontFamily: "var(--font-display), sans-serif",
             fontSize: "clamp(16px, 1.4vw, 19px)",
             lineHeight: 1.6,
-            color: "rgba(var(--ink-rgb), 0.72)",
+            color: "var(--fg)",
             maxWidth: 560,
             marginTop: -28,
             marginBottom: "clamp(48px, 7vh, 72px)",
@@ -114,7 +114,7 @@ export default function HowWeWork() {
                   fontFamily: "var(--font-display), sans-serif",
                   fontSize: 16,
                   lineHeight: 1.6,
-                  color: "rgba(var(--ink-rgb), 0.72)",
+                  color: "var(--fg)",
                   maxWidth: 320,
                 }}
               >

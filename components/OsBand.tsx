@@ -71,7 +71,7 @@ export default function OsBand() {
               fontFamily: "var(--font-display), sans-serif",
               fontSize: 16,
               lineHeight: 1.62,
-              color: "rgba(var(--ink-rgb), 0.72)",
+              color: "var(--fg)",
               maxWidth: 520,
               marginTop: 18,
             }}
@@ -134,7 +134,7 @@ export default function OsBand() {
                 fontFamily: "var(--font-mono), monospace",
                 fontSize: 13,
                 letterSpacing: "0.04em",
-                color: "rgba(var(--ink-rgb), 0.66)",
+                color: "var(--fg)",
                 textDecoration: "underline",
                 textUnderlineOffset: 4,
                 padding: 4,

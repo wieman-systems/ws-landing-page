@@ -32,7 +32,6 @@ export default function Header({ onBook, cta }: HeaderProps) {
 
   return (
     <header
-      data-theme-anim
       style={{
         position: "sticky",
         top: 0,
@@ -95,7 +94,6 @@ export default function Header({ onBook, cta }: HeaderProps) {
                 fontSize: 9.2,
                 letterSpacing: "0.44em",
                 color: "var(--fg)",
-                opacity: 0.92,
                 marginTop: 4.4,
               }}
             >

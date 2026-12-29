@@ -2,7 +2,8 @@
 export function applyPageTheme(pathname: string) {
   const portfolio = pathname === "/content" || pathname === "/content/";
   const key = portfolio ? "ws-content-theme" : "ws-theme";
-  let theme = portfolio ? "dark" : "light";
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = portfolio || systemDark ? "dark" : "light";
   try {
     const preference = localStorage.getItem(key);
     if (preference === "light" || preference === "dark") theme = preference;
@@ -11,5 +12,5 @@ export function applyPageTheme(pathname: string) {
   }
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.setAttribute("data-theme-key", key);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0b0b0c" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
 }

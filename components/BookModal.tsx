@@ -303,12 +303,12 @@ export default function BookModal({ open, onClose }: BookModalProps) {
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
                   padding: "15px 24px",
-                  background: valid && !submitting ? "var(--fg)" : "var(--border-mid)",
+                  background: valid && !submitting ? "var(--fg)" : "var(--bg)",
                   color: valid && !submitting ? "var(--bg)" : "var(--text-muted)",
                   border: "1px solid",
                   borderColor: valid && !submitting ? "var(--fg)" : "var(--border-mid)",
                   cursor: valid && !submitting ? "pointer" : "default",
-                  transition: "background 80ms linear, color 80ms linear",
+                  borderStyle: valid && !submitting ? "solid" : "dashed",
                 }}
               >
                 {submitting ? "Sending…" : "Request a call"}

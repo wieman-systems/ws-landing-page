@@ -20,7 +20,7 @@ export default function SectionHead({
   // `dark` = this head sits on an inverted accent section → use the *-inverse
   // tokens so it flips in lockstep with the theme.
   const labelColor = dark
-    ? "rgba(var(--ink-inverse-rgb), 0.62)"
+    ? "var(--fg-inverse)"
     : "var(--text-eyebrow)";
   const ruleColor = dark ? "var(--fg-inverse)" : "var(--fg)";
 

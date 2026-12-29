@@ -90,7 +90,7 @@ export default function ClosingBlock({
             className="eyebrow"
             style={{
               fontFamily: "var(--font-mono), monospace",
-              color: "rgba(var(--ink-inverse-rgb), 0.72)",
+              color: "var(--fg-inverse)",
               marginBottom: 26,
             }}
           >
@@ -129,7 +129,7 @@ export default function ClosingBlock({
                   fontFamily: "var(--font-mono), monospace",
                   fontSize: 13,
                   letterSpacing: "0.04em",
-                  color: "rgba(var(--ink-inverse-rgb), 0.72)",
+                  color: "var(--fg-inverse)",
                   textDecoration: "underline",
                   textUnderlineOffset: 4,
                   padding: 4,
@@ -253,10 +253,10 @@ export default function ClosingBlock({
                 letterSpacing: "0.04em",
               }}
             >
-              <a href="/privacy" style={{ color: "rgba(var(--ink-inverse-rgb), 0.6)", textDecoration: "none" }}>
+              <a href="/privacy" style={{ color: "var(--fg-inverse)", textDecoration: "none" }}>
                 Privacy
               </a>
-              <a href="/terms" style={{ color: "rgba(var(--ink-inverse-rgb), 0.6)", textDecoration: "none" }}>
+              <a href="/terms" style={{ color: "var(--fg-inverse)", textDecoration: "none" }}>
                 Terms
               </a>
             </div>
@@ -264,7 +264,7 @@ export default function ClosingBlock({
               style={{
                 fontFamily: "var(--font-mono), monospace",
                 fontSize: 11,
-                color: "rgba(var(--ink-inverse-rgb), 0.6)",
+                color: "var(--fg-inverse)",
                 letterSpacing: "1.4px",
               }}
             >

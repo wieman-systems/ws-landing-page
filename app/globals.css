@@ -1,77 +1,37 @@
 /* ── Design tokens ─────────────────────────────────────────── */
 :root {
-  /* Raw palette — fixed reference values, never theme-dependent. */
-  --color-black: #000000;
-  --color-white: #ffffff;
-  --color-gray-100: #f5f5f5;
-  --color-gray-200: #e5e5e5;
-  --color-gray-300: #d4d4d4;
-  --color-gray-400: #a3a3a3;
-  --color-gray-500: #737373;
-  --color-gray-600: #525252;
-  --color-gray-700: #404040;
-  --color-gray-800: #262626;
-  --color-gray-900: #171717;
   --wrap: 1200px;
   --gutter: clamp(20px, 5vw, 72px);
 
-  /* ── Semantic, theme-aware tokens (LIGHT defaults) ──────────
-     Two pairs that swap when the theme flips:
-       --bg / --fg            → primary surfaces (most of the page)
-       --bg-inverse / --fg-inverse → the deliberately-inverted accent
-                                     sections (closing CTA, "stop doing",
-                                     about CTA). Flipping the theme literally
-                                     swaps each pair's value, so the whole
-                                     page inverts while contrast is preserved. */
-  --bg: #ffffff;            /* primary page / section background        */
-  --fg: #000000;            /* primary ink: text, hard 1px borders, fills */
-  --surface: #ffffff;       /* raised panel (modal) background          */
-  --surface-2: var(--color-gray-100); /* subtly sunken section bg (#f5f5f5) */
-  --bg-inverse: #000000;    /* accent/inverted section background       */
-  --fg-inverse: #ffffff;    /* ink on accent/inverted sections          */
-
-  --border-strong: var(--fg);          /* the hard black section dividers */
-  --border-soft: var(--color-gray-200);/* #e5e5e5 hairlines               */
-  --border-mid: var(--color-gray-300); /* #d4d4d4 inputs / step dividers  */
-  --text-muted: var(--color-gray-500); /* secondary copy                  */
-  --text-eyebrow: var(--color-gray-600);/* eyebrow labels                 */
-
-  /* Canvas ink as bare RGB triples for rgba(var(--ink-rgb), a). */
-  --ink-rgb: 0, 0, 0;              /* ink on primary surfaces  */
-  --ink-inverse-rgb: 255, 255, 255;/* ink on inverted surfaces */
-
-  --scrim: rgba(0, 0, 0, 0.55);    /* modal backdrop */
-  --danger: #b00020;               /* form error (fixed both themes) */
-
-  /* Monochrome brand PNGs (logo marks) are recolored by CSS filter so the
-     same asset works on both themes. none in light, invert in dark. */
+  /* Swap the pair together. A color cross-fade passes through gray on gray. */
+  --bg: #fff;
+  --fg: #000;
+  --bg-inverse: var(--fg);
+  --fg-inverse: var(--bg);
+  --surface: var(--bg);
+  --surface-2: var(--bg);
+  --border-strong: var(--fg);
+  --border-soft: var(--fg);
+  --border-mid: var(--fg);
+  --text-muted: var(--fg);
+  --text-eyebrow: var(--fg);
+  --danger: var(--fg);
+  --ink-rgb: 0, 0, 0;
+  --ink-inverse-rgb: 255, 255, 255;
+  --scrim: rgba(0, 0, 0, 0.55);
   --img-invert: none;
-
-  color-scheme: light;
+  color-scheme: only light;
+  background: var(--bg);
+  color: var(--fg);
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b0b0c;
-  --fg: #f5f5f5;
-  --surface: #161618;
-  --surface-2: #121214;
-  --bg-inverse: #f5f5f5;
-  --fg-inverse: #0b0b0c;
-
-  --border-strong: var(--fg);
-  --border-soft: #2a2a2c;
-  --border-mid: #3a3a3d;
-  --text-muted: #9a9a9c;
-  --text-eyebrow: #b5b5b8;
-
-  --ink-rgb: 245, 245, 245;
-  --ink-inverse-rgb: 11, 11, 12;
-
-  --scrim: rgba(0, 0, 0, 0.74);
-
+  --bg: #000;
+  --fg: #fff;
+  --ink-rgb: 255, 255, 255;
+  --ink-inverse-rgb: 0, 0, 0;
   --img-invert: invert(1);
-
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 
 /* ── Reset ─────────────────────────────────────────────────── */
@@ -89,25 +49,13 @@ body {
 ::selection { background: var(--fg); color: var(--bg); }
 img, svg, canvas { display: block; }
 button { cursor: pointer; }
+::placeholder { color: inherit; opacity: 1; }
 a { color: inherit; text-decoration: none; }
 button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Brand logo marks (monochrome PNGs) recolor with the theme via filter.
    Tag them with [data-logo] — photos are never tagged, so they stay true. */
 [data-logo] { filter: var(--img-invert); }
-
-/* Theme cross-fade. Gated on `html.theme-ready` (added by the provider after
-   first paint) so the initial no-flash theme set never animates, and on
-   no-preference so reduced-motion users get an instant, honest flip. */
-@media (prefers-reduced-motion: no-preference) {
-  html.theme-ready,
-  html.theme-ready body,
-  html.theme-ready [data-theme-anim] {
-    transition: background-color 0.45s cubic-bezier(0.65, 0.05, 0.36, 1),
-                color 0.45s cubic-bezier(0.65, 0.05, 0.36, 1),
-                border-color 0.45s cubic-bezier(0.65, 0.05, 0.36, 1);
-  }
-}
 
 /* ── Layout util ───────────────────────────────────────────── */
 .ws-wrap {
@@ -209,7 +157,7 @@ dialog.modal-backdrop::backdrop { background: transparent; }
   background: transparent; font-size: 16px; color: var(--fg);
   padding: 6px 0 10px; outline: none; transition: border-color 100ms linear;
 }
-.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--fg); }
+.field input:focus, .field textarea:focus, .field select:focus { box-shadow: 0 1px var(--fg); }
 .field textarea { resize: none; }
 /* The tier select on /wieman-os/apply: keep the underline language of the
    other fields; a mono caret stands in for the stripped native chrome. */
@@ -227,14 +175,14 @@ dialog.modal-backdrop::backdrop { background: transparent; }
   .wd-grid { grid-template-columns: 1fr; }
   .wd-item { padding: 0; }
   .wd-item + .wd-item {
-    border-left: none; border-top: 1px solid var(--color-gray-200);
+    border-left: none; border-top: 1px solid var(--fg);
     padding-left: 0; padding-top: 28px; margin-top: 28px;
   }
   .proc-grid { grid-template-columns: 1fr; }
   .proc-step { padding: 0; }
   .proc-step:first-child { padding-left: 0; }
   .proc-step + .proc-step {
-    border-left: none; border-top: 1px solid var(--color-gray-300);
+    border-left: none; border-top: 1px solid var(--fg);
     padding-top: 30px; margin-top: 30px;
   }
   .stop-grid { grid-template-columns: 1fr; }
@@ -307,7 +255,6 @@ html.ws-cursor-on .field select { cursor: pointer; }
   white-space: nowrap; padding: 17px 30px;
   border: 1px solid var(--fg); background: transparent; color: var(--fg);
   overflow: hidden; isolation: isolate; cursor: pointer; will-change: transform;
-  transition: color .4s cubic-bezier(.65,.05,.36,1);
 }
 .ws-btn__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 14px; }
 .ws-btn::before {
@@ -331,12 +278,12 @@ html.ws-cursor-on .field select { cursor: pointer; }
 
 /* ── StopDoing sequential timeline ─────────────────────────── */
 .stop-rail {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
-  background: var(--border-soft);
+  position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+  background: currentColor;
 }
 .stop-rail__fill {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  background: var(--fg); transform: scaleY(0); transform-origin: top center;
+  position: absolute; left: -1px; top: 0; width: 3px; height: 100%;
+  background: currentColor; transform: scaleY(0); transform-origin: top center;
 }
 
 /* ── Integrations marquee ──────────────────────────────────── */
@@ -365,7 +312,6 @@ html.ws-cursor-on .field select { cursor: pointer; }
   letter-spacing: -0.01em;
   color: var(--text-muted);
   white-space: nowrap;
-  transition: color 160ms linear;
 }
 .marquee__item:hover { color: var(--fg); }
 .marquee__logo {
@@ -439,7 +385,6 @@ html.ws-cursor-on .field select { cursor: pointer; }
   .ws-theme-toggle:hover { border-color: var(--fg); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ws-theme-toggle.is-ready { transition: border-color .25s ease, color .25s ease; }
   .ws-theme-toggle.is-ready .ws-theme-toggle__glyph {
     transition: transform .5s cubic-bezier(.65, .05, .36, 1);
   }
@@ -509,7 +454,7 @@ html.ws-cursor-on .field select { cursor: pointer; }
   font-family: var(--font-mono), monospace;
   font-size: 11px;
   letter-spacing: 0.12em;
-  color: rgba(var(--ink-inverse-rgb), 0.78);
+  color: var(--fg-inverse);
   white-space: nowrap;
 }
 
@@ -534,7 +479,7 @@ html.ws-cursor-on .field select { cursor: pointer; }
 }
 .os-toggle-row:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .os-toggle-row[aria-checked="false"] .os-toggle-name { color: var(--text-muted); }
-.os-toggle-row[aria-checked="false"] .os-toggle-desc { opacity: 0.45; }
+
 .os-switch {
   position: relative;
   flex: none;

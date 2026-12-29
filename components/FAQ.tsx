@@ -65,7 +65,7 @@ export default function FAQ() {
                   onMouseEnter={() => setActive(i)}
                   onMouseLeave={() => setActive((a) => (a === i ? null : a))}
                   style={{
-                    borderTop: "1px solid rgba(var(--ink-rgb), 0.12)",
+                    borderTop: "1px solid var(--fg)",
                     padding: "clamp(22px, 3vh, 30px) 0",
                   }}
                 >
@@ -86,7 +86,7 @@ export default function FAQ() {
                       fontFamily: "var(--font-display), sans-serif",
                       fontSize: 16,
                       lineHeight: 1.62,
-                      color: "rgba(var(--ink-rgb), 0.72)",
+                      color: "var(--fg)",
                       maxWidth: 620,
                       margin: 0,
                     }}

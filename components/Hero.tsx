@@ -137,7 +137,7 @@ export default function Hero({ onBook }: HeroProps) {
             fontFamily: "var(--font-display), sans-serif",
             fontSize: "clamp(16px, 1.4vw, 19px)",
             lineHeight: 1.55,
-            color: "rgba(var(--ink-rgb), 0.72)",
+            color: "var(--fg)",
             maxWidth: 530,
             marginBottom: "clamp(32px,4.5vh,44px)",
           }}

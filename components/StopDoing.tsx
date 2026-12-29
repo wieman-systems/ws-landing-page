@@ -32,12 +32,12 @@ export default function StopDoing() {
       const fill = railFillRef.current!;
 
       if (prefersReducedMotion()) {
-        gsap.set(rows, { opacity: 1, x: 0 });
+        gsap.set(rows, { x: 0 });
         gsap.set(fill, { scaleY: 1 });
         return;
       }
 
-      gsap.set(rows, { opacity: 0.3, x: -8 });
+      gsap.set(rows, { x: -8 });
       gsap.set(fill, { scaleY: 0, transformOrigin: "top center" });
 
       const wrap = root.querySelector(".stop-timeline") as HTMLElement;
@@ -54,7 +54,7 @@ export default function StopDoing() {
       });
       tl.to(fill, { scaleY: 1, duration: span, ease: "none" }, 0);
       rows.forEach((row, i) => {
-        tl.to(row, { opacity: 1, x: 0, duration: 1.1, ease: "power2.out" }, i * step);
+        tl.to(row, { x: 0, duration: 1.1, ease: "power2.out" }, i * step);
       });
     },
     { scope: sectionRef }
@@ -97,18 +97,18 @@ export default function StopDoing() {
           className="stop-timeline"
           style={{ position: "relative", paddingLeft: "clamp(18px, 3vw, 30px)" }}
         >
-          <div className="stop-rail" style={{ background: "rgba(var(--ink-inverse-rgb), 0.16)" }}>
-            <div className="stop-rail__fill" ref={railFillRef} style={{ background: "var(--fg-inverse)" }} />
+          <div className="stop-rail">
+            <div className="stop-rail__fill" ref={railFillRef} />
           </div>
           <div className="stop-grid">
             {tasks.map(([task, source], i) => (
-              <div className="stop-row" key={i} style={{ borderTopColor: "rgba(var(--ink-inverse-rgb), 0.16)" }}>
+              <div className="stop-row" key={i} style={{ borderTopColor: "var(--fg-inverse)" }}>
                 <span
                   style={{
                     fontFamily: "var(--font-mono), monospace",
                     fontSize: 12,
                     letterSpacing: "0.1em",
-                    color: "rgba(var(--ink-inverse-rgb), 0.6)",
+                    color: "var(--fg-inverse)",
                     minWidth: 26,
                   }}
                 >
@@ -133,7 +133,7 @@ export default function StopDoing() {
                     fontFamily: "var(--font-mono), monospace",
                     fontSize: 10,
                     letterSpacing: "0.14em",
-                    color: "rgba(var(--ink-inverse-rgb), 0.6)",
+                    color: "var(--fg-inverse)",
                     whiteSpace: "nowrap",
                   }}
                 />

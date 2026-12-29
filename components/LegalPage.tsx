@@ -96,7 +96,7 @@ export default function LegalPage({
                 fontFamily: "var(--font-display), sans-serif",
                 fontSize: "clamp(16px, 1.4vw, 19px)",
                 lineHeight: 1.6,
-                color: "rgba(var(--ink-rgb), 0.72)",
+                color: "var(--fg)",
                 maxWidth: 680,
               }}
             >
@@ -137,7 +137,7 @@ export default function LegalPage({
                         fontFamily: "var(--font-display), sans-serif",
                         fontSize: 15.5,
                         lineHeight: 1.68,
-                        color: "rgba(var(--ink-rgb), 0.72)",
+                        color: "var(--fg)",
                         margin: "0 0 12px",
                       }}
                     >
@@ -153,7 +153,7 @@ export default function LegalPage({
                             fontFamily: "var(--font-display), sans-serif",
                             fontSize: 15.5,
                             lineHeight: 1.68,
-                            color: "rgba(var(--ink-rgb), 0.72)",
+                            color: "var(--fg)",
                             marginBottom: 6,
                           }}
                         >

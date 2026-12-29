@@ -11,5 +11,5 @@ export function applyPageTheme(pathname: string) {
   }
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.setAttribute("data-theme-key", key);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0b0b0c" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
 }

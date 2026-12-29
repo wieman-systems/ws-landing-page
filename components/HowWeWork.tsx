@@ -10,18 +10,18 @@ const SECTION_MASK =
 const steps = [
   {
     id: "01",
-    title: "Map",
-    desc: "We trace the manual work across your team and pinpoint exactly what is worth automating.",
+    title: "Install",
+    desc: "Set up the software in your Vercel and Supabase accounts. Follow the guided steps yourself or choose assisted setup.",
   },
   {
     id: "02",
-    title: "Build",
-    desc: "We design and build the system around your real workflow — integrated with the tools you already use.",
+    title: "Connect",
+    desc: "Start with the built-in client pipeline and task list. Connect Gmail, Google Calendar, or Stripe when you need them.",
   },
   {
     id: "03",
-    title: "Run",
-    desc: "We host, monitor, and keep improving it. You get the output, not the upkeep.",
+    title: "Review",
+    desc: "Ask the optional AI copilot about your work. Review its answers and confirm sensitive actions like creating an invoice.",
   },
 ];
 
@@ -50,23 +50,23 @@ export default function HowWeWork() {
         }}
       >
         <SectionHead
-          index="02"
-          label="How we work"
-          title="Three phases. One operator."
+          index="01"
+          label="Setup"
+          title="Run Wieman OS in your own accounts."
         />
         <p
           style={{
             fontFamily: "var(--font-display), sans-serif",
             fontSize: "clamp(16px, 1.4vw, 19px)",
             lineHeight: 1.6,
-            color: "rgba(var(--ink-rgb), 0.72)",
+            color: "var(--fg)",
             maxWidth: 560,
             marginTop: -28,
             marginBottom: "clamp(48px, 7vh, 72px)",
           }}
         >
-          You work directly with the engineer who builds your system — from the
-          first map to the system running in production.
+          A one-time purchase includes the licensed software. You pay your
+          providers separately for hosting, database services, and AI usage.
         </p>
         <div className="proc-grid">
           {steps.map((s, i) => (
@@ -114,7 +114,7 @@ export default function HowWeWork() {
                   fontFamily: "var(--font-display), sans-serif",
                   fontSize: 16,
                   lineHeight: 1.6,
-                  color: "rgba(var(--ink-rgb), 0.72)",
+                  color: "var(--fg)",
                   maxWidth: 320,
                 }}
               >

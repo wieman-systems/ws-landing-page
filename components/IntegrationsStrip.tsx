@@ -80,7 +80,7 @@ export default function IntegrationsStrip() {
                 display: "inline-block",
               }}
             />
-            Works with the tools you already use
+            Tools we use for custom projects
           </div>
 
           {/* Auto-scrolling marquee — slows on hover. The list is duplicated so

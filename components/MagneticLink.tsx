@@ -15,7 +15,7 @@ interface MagneticLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
 
 /**
  * Anchor twin of MagneticButton — same `.ws-btn` styling, same magnetic pull
- * and colour sweep, but it navigates. For CTAs that are real links (e.g. the
+ * and color inversion, but it navigates. For CTAs that are real links (e.g. the
  * Wieman OS trial at try.wiemansystems.com) so they stay crawlable and
  * middle-click/cmd-click friendly.
  */

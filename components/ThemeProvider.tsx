@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
@@ -48,22 +47,13 @@ function applyTheme(theme: Theme) {
   root.setAttribute("data-theme", theme);
   // Keep the browser chrome (URL bar, etc.) in step with the page.
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0b0c" : "#ffffff");
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const snapshot = useSyncExternalStore<Theme | null>(subscribeTheme, currentTheme, serverTheme);
   const theme = snapshot ?? "light";
   const ready = snapshot !== null;
-
-  // Arm CSS transitions (theme-ready) on the next frame so the
-  // initial set is silent. The OS preference is intentionally not followed —
-  // each surface can retain its own explicit preference.
-  useEffect(() => {
-    const root = document.documentElement;
-    const raf = requestAnimationFrame(() => root.classList.add("theme-ready"));
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   const setTheme = useCallback((next: Theme) => {
     applyTheme(next);
@@ -96,7 +86,7 @@ export function useTheme(): ThemeContextValue {
 /**
  * Concrete canvas ink for the current theme, as an "r, g, b" triple to drop
  * into `rgba(...)` / `rgb(...)`. `role` picks which surface the canvas sits on:
- *   "primary" → ink on the main page (black in light, near-white in dark)
+ *   "primary" → ink on the main page (black in light, white in dark)
  *   "inverse" → ink on the inverted accent sections (the mirror of primary)
  *
  * Deterministic from context theme (server + first client render both resolve
@@ -106,7 +96,7 @@ export function useTheme(): ThemeContextValue {
  */
 const INK: Record<Theme, { primary: string; inverse: string }> = {
   light: { primary: "0, 0, 0", inverse: "255, 255, 255" },
-  dark: { primary: "245, 245, 245", inverse: "11, 11, 12" },
+  dark: { primary: "255, 255, 255", inverse: "0, 0, 0" },
 };
 
 export function useThemeInk(role: "primary" | "inverse" = "primary"): string {

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, SplitText, prefersReducedMotion } from "@/lib/motion";
 import InteractiveBrandGrid from "./InteractiveBrandGrid";
+import MagneticLink from "./MagneticLink";
 import MagneticButton from "./MagneticButton";
 
 interface HeroProps {
@@ -114,10 +115,10 @@ export default function Hero({ onBook }: HeroProps) {
           }}
         >
           <span className="hl">
-            Building <strong>Systems.</strong>
+            <strong>Wieman OS</strong>
           </span>
           <span className="hl">
-            Delivering <strong>Solutions.</strong>
+            Your daily console.
           </span>
         </h1>
 
@@ -136,22 +137,27 @@ export default function Hero({ onBook }: HeroProps) {
             fontFamily: "var(--font-display), sans-serif",
             fontSize: "clamp(16px, 1.4vw, 19px)",
             lineHeight: 1.55,
-            color: "rgba(var(--ink-rgb), 0.72)",
-            maxWidth: 420,
+            color: "var(--fg)",
+            maxWidth: 530,
             marginBottom: "clamp(32px,4.5vh,44px)",
           }}
         >
-          Innovative technology solutions that drive performance and growth.
+          Wieman OS is an operations platform for solo service founders.
+          Track client follow-ups, open invoices, and today&rsquo;s tasks in
+          one private workspace built by Wieman Systems, LLC.
         </p>
 
-        <div ref={heroBtnRef} style={{ display: "inline-flex" }}>
+        <div ref={heroBtnRef} style={{ display: "inline-flex", flexWrap: "wrap", gap: 14 }}>
+          <MagneticLink variant="solid-dark" data-cta="os_overview" href="/wieman-os">
+            Explore Wieman OS
+            <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
+          </MagneticLink>
           <MagneticButton
             variant="outline-dark"
             data-cta="hero_book" onClick={onBook}
             style={{ letterSpacing: "0.16em" }}
           >
             Book a call
-            <span style={{ fontSize: 16, lineHeight: 1 }}>&rarr;</span>
           </MagneticButton>
         </div>
       </div>

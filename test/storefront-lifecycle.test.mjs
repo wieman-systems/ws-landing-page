@@ -118,10 +118,9 @@ test('view scramble runs once per text, replays on fine-pointer hover, and disco
 });
 
 test('theme follows the no-flash DOM state and cleans up its subscription', () => {
-  const h = harness(); const attrs = { 'data-theme': 'dark' }; const classes = new Set();
+  const h = harness(); const attrs = { 'data-theme': 'dark' };
   const stored = {}; const meta = {}; const mutationObservers = []; let subscription;
-  h.env.document.documentElement = { getAttribute: (key) => attrs[key], setAttribute: (key, value) => { attrs[key] = value; },
-    classList: { add: (value) => classes.add(value) } };
+  h.env.document.documentElement = { getAttribute: (key) => attrs[key], setAttribute: (key, value) => { attrs[key] = value; } };
   h.env.document.querySelector = () => ({ setAttribute: (key, value) => { meta[key] = value; } });
   h.env.localStorage = { setItem: (key, value) => { stored[key] = value; } };
   h.env.MutationObserver = class { constructor(fn) { this.fn = fn; mutationObservers.push(this); } observe(target, options) { this.options = options; } disconnect() { this.disconnected = true; } };
@@ -132,7 +131,6 @@ test('theme follows the no-flash DOM state and cleans up its subscription', () =
   let tree = h.render(ThemeProvider, { children: null }); h.effects();
   assert.equal(tree.props.value.theme, 'dark'); assert.equal(tree.props.value.ready, true);
   assert.equal(subscription.serverSnapshot(), null); assert.equal(attrs['data-theme'], 'dark');
-  assert.equal(classes.has('theme-ready'), false); h.step(116); assert.equal(classes.has('theme-ready'), true);
   tree.props.value.toggle(); assert.equal(attrs['data-theme'], 'light'); assert.equal(stored['ws-theme'], 'light'); assert.equal(meta.content, '#ffffff');
   tree = h.render(ThemeProvider, { children: null }); assert.equal(tree.props.value.theme, 'light');
   assert.equal(mutationObservers[0].options.attributeFilter[0], 'data-theme');
@@ -152,4 +150,32 @@ test('reduced-motion plinth updates focused plate after commit without an animat
   h.effects(); assert.equal(h.frames.size, 1); translations.length = 0; h.step(116);
   assert.equal(translations.filter(([x, y]) => x === 14 && y === -4).length, 1);
   assert.equal(h.frames.size, 0); h.unmount();
+});
+
+test('first paint defaults to light under either system scheme unless a valid choice is stored', () => {
+  for (const dark of [true, false]) {
+    for (const saved of [null, 'invalid', 'light', 'dark', 'blocked']) {
+      const attrs = {};
+      const { applyPageTheme } = load('lib/page-theme.ts', {}, {
+        window: { matchMedia: query => ({ matches: dark && query === '(prefers-color-scheme: dark)' }) },
+        localStorage: { getItem(key) {
+          if (saved === 'blocked') throw new Error('Storage disabled');
+          return key === 'ws-theme' ? saved : null;
+        } },
+        document: {
+          documentElement: { setAttribute: (key, value) => { attrs[key] = value; } },
+          querySelector: () => ({ setAttribute: (_, value) => { attrs.chrome = value; } }),
+        },
+      });
+      const expected = ['light', 'dark'].includes(saved) ? saved : 'light';
+      for (const path of ['/', '/wieman-os']) {
+        applyPageTheme(path);
+        assert.equal(attrs['data-theme'], expected);
+        assert.equal(attrs.chrome, expected === 'dark' ? '#000000' : '#ffffff');
+      }
+      applyPageTheme('/content');
+      assert.equal(attrs['data-theme-key'], 'ws-content-theme');
+      assert.equal(attrs['data-theme'], 'dark');
+    }
+  }
 });

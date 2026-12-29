@@ -18,7 +18,7 @@
   --danger: var(--fg);
   --ink-rgb: 0, 0, 0;
   --ink-inverse-rgb: 255, 255, 255;
-  --scrim: rgba(0, 0, 0, 0.55);
+  --scrim: var(--fg);
   --img-invert: none;
   color-scheme: only light;
   background: var(--bg);
@@ -246,7 +246,7 @@ html.ws-cursor-on .modal-panel, html.ws-cursor-on .modal-panel * { cursor: auto;
 html.ws-cursor-on .field input, html.ws-cursor-on .field textarea { cursor: text; }
 html.ws-cursor-on .field select { cursor: pointer; }
 
-/* ── Premium buttons: magnetic (JS) + inverted colour sweep ──── */
+/* ── Premium buttons: magnetic (JS) + inverted colors ──── */
 .ws-btn {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
@@ -257,23 +257,16 @@ html.ws-cursor-on .field select { cursor: pointer; }
   overflow: hidden; isolation: isolate; cursor: pointer; will-change: transform;
 }
 .ws-btn__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 14px; }
-.ws-btn::before {
-  content: ""; position: absolute; inset: 0; z-index: 0;
-  background: var(--ws-sweep, var(--fg));
-  transform: scaleX(0); transform-origin: right center;
-  transition: transform .45s cubic-bezier(.65,.05,.36,1);
-}
+/* Switch both colors together so a moving fill never obscures the label. */
 @media (hover: hover) and (pointer: fine) {
-  .ws-btn:hover { color: var(--ws-sweep-text, var(--bg)); }
-  /* sweep in from the left on hover, out to the right on release */
-  .ws-btn:hover::before { transform: scaleX(1); transform-origin: left center; }
+  .ws-btn:hover { background: var(--hover-bg); color: var(--hover-fg); }
 }
 /* outline/solid-dark live on PRIMARY surfaces → flip with --fg/--bg.
    solid-light lives on INVERTED accent sections → flip with the *-inverse pair
    so the button keeps contrast against the inverted surface in both themes. */
-.ws-btn--outline-dark { background: transparent; color: var(--fg); border-color: var(--fg); --ws-sweep: var(--fg); --ws-sweep-text: var(--bg); }
-.ws-btn--solid-dark   { background: var(--fg); color: var(--bg); border-color: var(--fg); --ws-sweep: var(--bg); --ws-sweep-text: var(--fg); }
-.ws-btn--solid-light  { background: var(--fg-inverse); color: var(--bg-inverse); border-color: var(--fg-inverse); --ws-sweep: var(--bg-inverse); --ws-sweep-text: var(--fg-inverse); }
+.ws-btn--outline-dark { background: transparent; color: var(--fg); border-color: var(--fg); --hover-bg: var(--fg); --hover-fg: var(--bg); }
+.ws-btn--solid-dark   { background: var(--fg); color: var(--bg); border-color: var(--fg); --hover-bg: var(--bg); --hover-fg: var(--fg); }
+.ws-btn--solid-light  { background: var(--fg-inverse); color: var(--bg-inverse); border-color: var(--fg-inverse); --hover-bg: var(--bg-inverse); --hover-fg: var(--fg-inverse); }
 .ws-btn:disabled { cursor: default; }
 
 /* ── StopDoing sequential timeline ─────────────────────────── */
@@ -290,8 +283,6 @@ html.ws-cursor-on .field select { cursor: pointer; }
 .marquee {
   position: relative;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
 .marquee__track {
   display: flex;
@@ -328,8 +319,6 @@ html.ws-cursor-on .field select { cursor: pointer; }
 /* Respect reduced-motion: drop the bespoke cursor and snap transitions. */
 @media (prefers-reduced-motion: reduce) {
   .ws-cursor { display: none; }
-  .ws-btn, .ws-btn::before { transition: none; }
-  .marquee { -webkit-mask-image: none; mask-image: none; }
   .marquee__track {
     animation: none;
     width: 100%;

@@ -152,7 +152,7 @@ test('reduced-motion plinth updates focused plate after commit without an animat
   assert.equal(h.frames.size, 0); h.unmount();
 });
 
-test('first paint uses the system scheme unless a valid choice is stored', () => {
+test('first paint defaults to light under either system scheme unless a valid choice is stored', () => {
   for (const dark of [true, false]) {
     for (const saved of [null, 'invalid', 'light', 'dark', 'blocked']) {
       const attrs = {};
@@ -167,7 +167,7 @@ test('first paint uses the system scheme unless a valid choice is stored', () =>
           querySelector: () => ({ setAttribute: (_, value) => { attrs.chrome = value; } }),
         },
       });
-      const expected = ['light', 'dark'].includes(saved) ? saved : dark ? 'dark' : 'light';
+      const expected = ['light', 'dark'].includes(saved) ? saved : 'light';
       for (const path of ['/', '/wieman-os']) {
         applyPageTheme(path);
         assert.equal(attrs['data-theme'], expected);

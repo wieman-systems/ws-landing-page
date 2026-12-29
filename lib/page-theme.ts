@@ -2,8 +2,7 @@
 export function applyPageTheme(pathname: string) {
   const portfolio = pathname === "/content" || pathname === "/content/";
   const key = portfolio ? "ws-content-theme" : "ws-theme";
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  let theme = portfolio || systemDark ? "dark" : "light";
+  let theme = portfolio ? "dark" : "light";
   try {
     const preference = localStorage.getItem(key);
     if (preference === "light" || preference === "dark") theme = preference;

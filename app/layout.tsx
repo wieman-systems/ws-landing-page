@@ -60,7 +60,7 @@ const ORG_JSONLD = {
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
-  colorScheme: "light dark",
+  colorScheme: "only light",
 };
 
 export default function RootLayout({

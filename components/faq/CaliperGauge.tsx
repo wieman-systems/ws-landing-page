@@ -151,7 +151,7 @@ export default function CaliperGauge({ activeIndex = null, itemsRef, count = 5 }
       ctx.strokeStyle = `rgba(${ink},0.5)`;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(beamX, yA); ctx.lineTo(beamX, yB); ctx.stroke();
-      ctx.fillStyle = `rgba(${ink},0.38)`;
+      ctx.fillStyle = `rgb(${ink})`;
       ctx.font = `400 8px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.textBaseline = "middle";
       let k = 0;
@@ -202,7 +202,7 @@ export default function CaliperGauge({ activeIndex = null, itemsRef, count = 5 }
       ctx.font = `700 13px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.fillText(`Δ ${String(span).padStart(3, "0")} u`, chipX + 9, chipY + 20);
       ctx.font = `400 9px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      ctx.fillStyle = `rgba(${ink},0.6)`;
+      ctx.fillStyle = `rgb(${ink})`;
       const tag = dragging
         ? "DRAG"
         : active != null

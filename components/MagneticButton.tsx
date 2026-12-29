@@ -16,7 +16,7 @@ interface MagneticButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /**
  * A button with two premium micro-interactions:
  *  - a magnetic pull toward the cursor while hovered (fine pointers only)
- *  - an inverted colour sweep on hover, driven by the `.ws-btn` CSS.
+ *  - an instant color inversion on hover, driven by the `.ws-btn` CSS.
  */
 export default function MagneticButton({
   variant = "outline-dark",

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Only dependency provisioning needs the registry. Keep the independent
+      # PostgreSQL WASM runtime outside the application and its lockfile.
+      - name: Install dependencies without lifecycle scripts
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/pglite" --ignore-scripts --no-audit --no-fund --no-save @electric-sql/pglite@0.6.1
+
+      - name: Lint, typecheck, test and build offline
+        run: |
+          # Give Next's workers loopback only. Drop root and discard runner
+          # environment variables before executing any repository code.
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec setpriv --reuid="$SUDO_UID" --regid="$SUDO_GID" --init-groups "$@"
+          ' -- env -i PATH="$PATH" HOME="$HOME" CI=true npm_config_offline=true \
+            NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="--require=$PWD/test/helpers/offline.cjs" \
+            NEXT_FONT_GOOGLE_MOCKED_RESPONSES="$PWD/test/fixtures/google-fonts.cjs" \
+            COMMERCE_PGLITE_PATH="$RUNNER_TEMP/pglite/node_modules/@electric-sql/pglite/dist/index.js" \
+            bash -euo pipefail <<'CHECKS'
+          npm run lint
+          node_modules/.bin/next typegen
+          node_modules/.bin/tsc --noEmit
+          npm run test:release
+          npm run build
+          node --test test/build-output.mjs
+          CHECKS

@@ -51,6 +51,7 @@ function fixture(t) {
       return new Response(init.method === 'HEAD' ? null : zip, { status: controls.storageStatus, headers: { 'Content-Type': controls.storageType, 'Content-Length': controls.storageSize } });
     }
     if (url.pathname.endsWith('/rpc/os_commerce_rate_limit')) {
+      if (controls.rateStatus) return json({ detail: 'Sensitive DB error' }, controls.rateStatus);
       const { bucket_key, max_hits, window_seconds } = JSON.parse(init.body);
       let bucket = buckets.get(bucket_key);
       if (!bucket || controls.elapsedSeconds > bucket.start + window_seconds) {
@@ -87,7 +88,23 @@ function fixture(t) {
     if (url.pathname.endsWith('/rpc/os_commerce_issue_recovery')) {
       if (controls.lookupThrow) throw new Error('Sensitive DB error');
       const body = JSON.parse(init.body); const order = [...orders.values()].find((item) => item.email === body.p_email && item.status === 'paid');
-      if (order) order.recovery_hash = body.p_hash; return json(order ?? null);
+      if (order) Object.assign(order, { recovery_hash: body.p_hash, recovery_expires_at: body.p_expires });
+      return json(order ?? null);
+    }
+    if (url.pathname.endsWith('/rpc/os_commerce_consume_recovery')) {
+      const body = JSON.parse(init.body);
+      const order = orders.get(body.p_order_id);
+      if (order?.status !== 'paid' || order.livemode !== body.p_livemode ||
+          order.recovery_hash !== body.p_hash || Date.parse(order.recovery_expires_at) <= Date.now()) return json(null);
+      Object.assign(order, { access_hash: body.p_access_hash, access_expires_at: body.p_expires,
+        recovery_hash: null, recovery_expires_at: null });
+      return json(order);
+    }
+    if (url.pathname.endsWith('/rpc/os_commerce_progress')) {
+      const body = JSON.parse(init.body);
+      const order = orders.get(body.p_order_id);
+      order.progress = body.p_steps;
+      return json(order);
     }
     if (url.pathname === '/v1/checkout/sessions' && init.method === 'POST') {
       const params = init.body; const id = `cs_test_${sessions.size + 1}`;
@@ -243,6 +260,123 @@ test('origin and content-type validation reject requests before storage or Strip
   assert.equal((await checkoutRoute.POST(f.request('checkout', body, { headers: { Origin: 'https://evil.example' } }))).status, 403);
   assert.equal((await checkoutRoute.POST(f.request('checkout', body, { headers: { 'Content-Type': 'application/json-not-valid' } }))).status, 415);
   assert.equal(f.calls.length, 0);
+});
+
+function assertPrivate(response) {
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+}
+
+test('commerce rejects malformed and oversized input before any provider work', async t => {
+  const f = fixture(t);
+  for (const [path, route] of [['order', orderRoute], ['checkout', checkoutRoute],
+    ['checkout/reset', resetCheckoutRoute], ['recovery', recoveryRoute]]) {
+    for (const raw of ['{', 'null', '[]', 'false', '"string"']) {
+      const response = await route.POST(f.request(path, raw));
+      assert.equal(response.status, 400, path);
+      assert.equal((await response.json()).code, 'invalid_json');
+      assertPrivate(response);
+    }
+  }
+  for (const [path, route, limit] of [['checkout', checkoutRoute, 16384], ['webhook', webhookRoute, 256 * 1024]]) {
+    for (const [raw, length] of [['{}', limit + 1], ['é'.repeat(limit / 2) + 'x', 2]]) {
+      const req = f.request(path, raw, { headers: { 'content-length': String(length) } });
+      const response = await route.POST(req);
+      assert.equal(response.status, 413, path);
+      assert.equal((await response.json()).code, 'too_large');
+      assert.equal(req.bodyUsed, length <= limit, 'reject an oversized declaration before reading the body');
+      assertPrivate(response);
+    }
+  }
+  assert.equal(f.calls.length, 0);
+});
+
+test('checkout throttles per edge IP, keeps the IP out of storage and fails closed on RPC failure', async t => {
+  const f = fixture(t);
+  const submit = ip => checkoutRoute.POST(f.request('checkout', { acceptedTerms: false },
+    { headers: { 'x-real-ip': ip } }));
+  const ip = '192.0.2.15';
+  for (let i = 0; i < 8; i++) assert.equal((await submit(ip)).status, 400);
+  const blocked = await submit(ip);
+  assert.equal(blocked.status, 429);
+  assertPrivate(blocked);
+  assert.equal((await submit('192.0.2.16')).status, 400);
+  const buckets = f.calls.map(call => JSON.parse(call.init.body).bucket_key);
+  assert.match(buckets[0], /^[a-f0-9]{64}$/);
+  assert.equal(new Set(buckets.slice(0, 9)).size, 1);
+  assert.notEqual(buckets[0], buckets[9]);
+  assert.ok(f.calls.every(call => !call.init.body.includes(ip)));
+  f.controls.rateStatus = 500;
+  const unavailable = await checkoutRoute.POST(f.request('checkout',
+    { tierId: 'self-serve', email: 'buyer@example.test', acceptedTerms: true }));
+  assert.equal(unavailable.status, 503);
+  assert.equal((await unavailable.json()).code, 'rate_store');
+  assert.ok(f.calls.every(call => call.url.endsWith('/rpc/os_commerce_rate_limit')));
+  assert.ok(!f.logs.join(' ').includes('Sensitive'));
+});
+
+test('progress writes require same-origin paid access and only persist unique known steps for that order', async t => {
+  const f = fixture(t);
+  const created = await f.create();
+  const post = (steps, cookie = created.cookie, headers) => orderRoute.POST(
+    f.request('order', { steps, orderId: randomUUID() }, { cookie, headers }));
+  const steps = ['downloaded', 'accounts', 'downloaded'];
+  assert.equal((await post(steps, '')).status, 401);
+  assert.equal((await post(steps)).status, 403);
+  f.pay(created);
+  assert.equal((await post(steps, created.cookie, { origin: 'https://other.example' })).status, 403);
+  for (const invalid of [null, 'verified', ['unknown'], Array(8).fill('verified')]) {
+    assert.equal((await post(invalid)).status, 400);
+  }
+  const writes = () => f.calls.filter(call => call.url.endsWith('/rpc/os_commerce_progress'));
+  assert.equal(writes().length, 0);
+  const response = await post(steps);
+  assert.equal(response.status, 200);
+  assertPrivate(response);
+  assert.deepEqual((await response.json()).progress, ['downloaded', 'accounts']);
+  assert.deepEqual(writes().map(call => JSON.parse(call.init.body)), [
+    { p_order_id: created.order.id, p_steps: ['downloaded', 'accounts'] },
+  ]);
+});
+
+test('redeeming the emailed fragment rotates browser access once and never exposes credentials in JSON', async t => {
+  const f = fixture(t);
+  const created = await f.create();
+  f.pay(created);
+  const recover = body => recoveryRoute.POST(f.request('recovery', body));
+  const request = await recover({ email: ' BUYER@example.com ' });
+  assert.equal(request.status, 200);
+  assertPrivate(request);
+  await f.runAfter();
+  const mail = f.calls.find(call => call.url === 'https://api.resend.com/emails');
+  const token = JSON.parse(mail.init.body).text.match(/recover#(\S+)/)[1];
+  const digest = created.order.recovery_hash;
+  assert.match(digest, /^[a-f0-9]{64}$/);
+  assert.equal(token.split('.')[0], created.order.id);
+  assert.ok(!mail.init.headers['Idempotency-Key'].includes(token));
+  const redeemed = await recover({ token });
+  assert.equal(redeemed.status, 200);
+  assertPrivate(redeemed);
+  const cookie = redeemed.cookies.get('wo_order');
+  assert.ok(cookie.secure && cookie.httpOnly && cookie.sameSite === 'lax');
+  assert.notEqual(cookie.value, created.cookie);
+  const result = await redeemed.json();
+  assert.equal(result.recovered, true);
+  assert.equal(result.order.id, created.order.id);
+  assert.equal(result.order.canDownload, true);
+  const replay = await recover({ token });
+  assert.equal(replay.status, 401);
+  assert.equal(replay.headers.has('set-cookie'), false);
+  const read = cookie => orderRoute.GET(f.request('order', undefined, { cookie }));
+  assert.equal((await read(created.cookie)).status, 401);
+  assert.equal((await read(cookie.value)).status, 200);
+  const visible = JSON.stringify([result, await replay.json(), f.logs]);
+  for (const sensitive of [token, digest, created.cookie, cookie.value, created.order.access_hash,
+    created.order.checkout_session_id, created.order.payment_intent_id]) {
+    assert.ok(!visible.includes(sensitive));
+  }
 });
 
 test('actual assisted route creates the exact two-line server-owned price snapshot', async (t) => {
